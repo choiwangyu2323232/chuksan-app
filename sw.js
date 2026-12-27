@@ -1,4 +1,4 @@
-const CACHE = 'chuksan-v3';
+const CACHE = 'chuksan-v4';
 const ASSETS = ['./', 'index.html', 'data.js', 'manifest.webmanifest', 'icon.svg', 'icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
