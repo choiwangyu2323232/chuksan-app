@@ -1,6 +1,6 @@
 // 오프라인에서도 열리도록 앱 파일을 저장해 둔다.
 // 앱을 고칠 때마다 CACHE 번호를 올리면 폰에 새 판이 반영된다.
-const CACHE = 'chuksan-v8';
+const CACHE = 'chuksan-v9';
 const ASSETS = ['./', 'index.html', 'data.js', 'manifest.webmanifest', 'icon.svg', 'fonts/PretendardVariable.woff2'];
 self.addEventListener('install', e => {
   // no-cache: 서버의 새 파일을 확인하고 담는다. 옛 파일이 새 판에 섞이지 않게 한다.
@@ -14,8 +14,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const mine = () => caches.open(CACHE);
   if (e.request.mode === 'navigate') {
-    // 화면은 인터넷이 되면 새로 받고, 안 되면 저장해 둔 것을 쓴다.
-    e.respondWith(fetch(e.request).catch(() => mine().then(c => c.match('./'))));
+    // 화면은 인터넷이 되면 새 판을 확인해 받고, 안 되면 저장해 둔 것을 쓴다.
+    e.respondWith(fetch(e.request.url, {cache: 'no-cache'}).catch(() => mine().then(c => c.match('./'))));
     return;
   }
   e.respondWith(mine().then(c => c.match(e.request, {ignoreSearch: true})).then(r => r || fetch(e.request)));

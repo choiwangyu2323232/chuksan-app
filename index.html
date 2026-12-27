@@ -836,6 +836,7 @@ function play(){
     else h+=`<p class="cap think">머릿속으로 답을 떠올린 뒤 누르세요.</p><button class="btn" onclick="reveal()">답 보기</button>`;
     h+='</div>';
   }
+  $('.wrap').style.setProperty('--sheet','0px');
   paint(h+'<div id="sheet" aria-live="polite"></div>','play');
   if(c.a)showSheet(true);
 }
