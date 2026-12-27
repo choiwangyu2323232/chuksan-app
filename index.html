@@ -83,6 +83,17 @@ h2.sec small{font-size:var(--f5);color:var(--muted);font-weight:400;letter-spaci
 .tip{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:14px 16px;border-radius:var(--r2);background:var(--field);font-size:var(--f4)}
 .tip b{font-weight:700}
 .tip span{margin-left:auto;color:var(--muted);font-size:var(--f5);white-space:nowrap}
+.tip.redo{padding:4px 4px 4px 16px;gap:4px;min-height:52px}
+.tip.redo b{margin-right:auto}
+.redo button{flex:none;min-height:44px;padding:0 12px;border:0;border-radius:var(--r1);background:none;font-size:var(--f4);font-weight:700;color:var(--accent-ink);white-space:nowrap}
+.redo button:active{background:var(--press)}
+/* 홈: 문제와 카드의 진도를 한 줄씩 */
+.tally{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:20px;border-top:1px solid var(--line)}
+.tally th,.tally td{padding:0 0 0 14px;text-align:left}
+.tally thead th{padding-top:12px;font-size:var(--f5);font-weight:400;color:var(--muted);line-height:1.5;white-space:nowrap}
+.tally tbody th{padding-left:0;font-size:var(--f4);font-weight:700}
+.tally td{padding-top:4px;font-size:var(--f2);font-weight:700;line-height:1.5;letter-spacing:-.02em}
+.tally tr>:first-child{padding-left:0;width:22%}
 
 /* 목록 행 */
 .list{border-top:1px solid var(--line)}
@@ -311,6 +322,8 @@ details[open] summary .chev{transform:rotate(90deg)}
 /* ── 외우기 판 ── */
 .tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
 .btn small{font-size:var(--f5);font-weight:500;opacity:.92}
+.btn.two{flex-direction:column;gap:0;min-height:60px;padding:8px 6px}
+.btn.two small{white-space:nowrap}
 .ring .n span{white-space:nowrap}
 .bar2{display:flex;height:6px;border-radius:3px;gap:0}
 .bar2 i{border-radius:0}.bar2 i.l{background:#9fd3b6}
@@ -903,8 +916,8 @@ const isCalc=q=>q.type==='계산'||q.kind==='계산';
 const qids=(s,f=q=>!isCalc(q))=>s.questions.filter(f).map(q=>key(s.id,q.n));
 const cids=s=>CARDS[s.id].map(c=>c.id);
 // 멈춰 둔 판에 나누기 전 카드가 있으면 나눈 카드로 바꿔 잇는다
-if(store.cur&&store.cur.q){
-  const c=store.cur,kids=id=>!ITEMS[id]&&SPLIT[id]?SPLIT[id].map((p,i)=>id+'.'+(i+1)):[id],now=c.q[c.pos];
+for(const c of[store.cur,store.hold])if(c&&c.q){
+  const kids=id=>!ITEMS[id]&&SPLIT[id]?SPLIT[id].map((p,i)=>id+'.'+(i+1)):[id],now=c.q[c.pos];
   if(now&&kids(now[0]).length>1)c.a=null;
   c.q=c.q.flatMap((e,i)=>{const k=i<c.pos?[e[0]]:kids(e[0]);if(!e[1])c.n+=k.length-1;return k.map(id=>[id,e[1]])});
   c.miss=(c.miss||[]).flatMap(id=>{const k=kids(id);c.n+=k.length-1;return k});
@@ -1013,21 +1026,33 @@ const empty=(icon,t,p,b)=>`<div class="empty"><div class="o">${icon}</div><div c
 
 const LEGEND='<p class="legend"><span><i class="dot k"></i>외움</span><span><i class="dot l"></i>외우는 중</span><span><i class="dot"></i>처음</span></p>';
 
+// 카드 판인지 문제 판인지. 풀던 판은 종류마다 하나씩 남는다: 하나는 cur, 다른 종류는 hold
+const cardRun=c=>c.q.every(e=>isCard(e[0]));
+const paused=k=>[store.cur,store.hold].find(c=>c&&Array.isArray(c.q)&&c.q[c.pos]&&ITEMS[c.q[c.pos][0]]&&cardRun(c)===k);
+function resume(k){
+  const c=paused(k);if(!c)return home();
+  if(c!==store.cur){const o=paused(!k);store.cur=c;store.hold=o||null;save()}
+  open_('play');
+}
 function home(){
   view='home';
   const d=days(2027,2,12),a=days(2027,1,18),z=days(2027,1,21),now=new Date();
   head('축산기사 외우기','2027년 1회 필기',`${now.getMonth()+1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일`);
-  const T=tally(allQ()),c=store.cur;
-  const next=compose(allQ());
+  const T=tally(allQ()),C=tally(allC()),pq=paused(false),pc=paused(true);
+  const line=(n,t)=>`<tr><th scope="row">${n}</th><td>${t.known}</td><td>${t.learning}</td><td>${t.fresh}</td></tr>`;
+  const go_=(k,p,name,ids,cls)=>{
+    if(p)return `<button class="btn two${cls}" onclick="resume(${k})">${name} 이어서<small>${p.pos+1} / ${p.q.length}</small></button>`;
+    const n=compose(ids());
+    return `<button class="btn two${cls}" onclick="start(${k?'allC()':'allQ()'})">${name} 한 판<small>${[n.review&&'복습 '+n.review,n.fresh&&`새 ${name} `+n.fresh].filter(Boolean).join(' · ')}</small></button>`;
+  };
   const apply=a>0?['원서접수까지 '+dtxt(a),'1/18~1/21']:z>=0?['지금 원서접수 중',z?`마감 ${dtxt(z)}`:'오늘 마감']:null;
   paint(`<section class="hero"><div class="hero-t">${goalRing()}<div class="dd"><div class="k">시험까지</div><div class="v">${dtxt(d)}</div><div class="s">필기 2/12~3/2</div></div></div>
-    <div class="stats"><div><span>외움</span><b>${T.known}</b></div><div><span>외우는 중</span><b>${T.learning}</b></div><div><span>처음</span><b>${T.fresh}</b></div></div></section>
+    <table class="tally"><thead><tr><td></td><th scope="col">외움</th><th scope="col">외우는 중</th><th scope="col">처음</th></tr></thead><tbody>${line('문제',T)}${line('카드',C)}</tbody></table></section>
+  ${pq||pc?`<div class="tip redo"><b>풀던 판 대신</b>${pq?'<button onclick="start(allQ())">문제 새 판</button>':''}${pc?'<button onclick="start(allC())">카드 새 판</button>':''}</div>`:''}
   ${apply?`<p class="tip"><b>${apply[0]}</b><span>${apply[1]}</span></p>`:''}
-  <h2 class="sec">과목</h2>${LEGEND}<div class="list">`+DATA.subjects.map(s=>{const t=tally(qids(s));
+  <h2 class="sec">과목 <small>문제 진도</small></h2>${LEGEND}<div class="list">`+DATA.subjects.map(s=>{const t=tally(qids(s));
     return row(s.id,s.name,`외움 ${t.known} · 외우는 중 ${t.learning} · 처음 ${t.fresh}`,`open_('subject',[${s.id}])`,bar2(t))}).join('')+`</div>
-  <div class="next"><div class="btns">${c?`<button class="btn main" onclick="open_('play')">이어서 풀기 <small>${c.pos+1} / ${c.q.length}</small></button>
-      <button class="btn soft" onclick="start(allQ())">새 판</button>`
-    :`<button class="btn main" onclick="start(allQ())">한 판 시작 <small>${next.review?`복습 ${next.review} · 새 문제 ${next.fresh}`:`새 문제 ${next.fresh}`}</small></button>`}</div></div>`,'dock');
+  <div class="next"><div class="btns">${go_(false,pq,'문제',allQ,'')}${go_(true,pc,'카드',allC,' soft')}</div></div>`,'dock');
 }
 function subject(id){
   view='home';
@@ -1049,6 +1074,8 @@ function subject(id){
 function start(ids,exact){
   const q=exact?ids:compose(ids).ids;
   if(!q.length)return;
+  // 풀던 문제 판은 카드를 시작해도 남고, 카드 판도 문제를 시작해도 남는다
+  store.hold=paused(!q.every(isCard))||null;
   store.cur={q:q.map(id=>[id,0]),pos:0,n:q.length,right:0,miss:[],a:null};save();open_('play');
 }
 function bodyHtml(q){
@@ -1074,7 +1101,7 @@ const cov=(h,open)=>h.split(COVER).join(`<span class="cov${open?' open':''}" onc
 const rightOf=q=>q.type==='OX'?(q.answer.trim()[0]==='O'?'O':'X'):CIRC.findIndex(c=>q.answer.startsWith(c));
 const isPick=q=>q.type==='OX'||(q.type==='객관식'&&q.choices.length===4);
 function play(){
-  const c=store.cur;if(!c||!c.q[c.pos]||!ITEMS[c.q[c.pos][0]]){store.cur=null;save();return home()}
+  const c=store.cur;if(!c||!c.q||!c.q[c.pos]||!ITEMS[c.q[c.pos][0]]){store.cur=null;save();return home()}
   view='';
   const[id,re]=c.q[c.pos],{q,c:card,sid}=ITEMS[id],s=DATA.subjects[sid-1],left=c.q.length-c.pos;
   head('한 판','','');
