@@ -633,6 +633,172 @@ function hide(x){
   }
   return label+t;
 }
+/* 글이 많은 요점 35장을 한 장에 한두 곳만 묻도록 나눈 것. [[ ]]가 가릴 곳이다.
+   카드 번호는 원문에서 나오므로, 원문이 바뀌면 그 카드는 나누지 않은 원래 모습으로 보인다. */
+const SPLIT={
+'k1-ma6r68':[
+  "[[반성]] = X·Z 위(색맹, 닭 횡반·만우성)",
+  "[[종성]] = 호르몬(면양 뿔 Hh ♂유각 ♀무각)",
+  "(외) [[한성]] = 한쪽 성만(돼지 음낭탈장·잠복고환)",
+  "**닭 만우성**: 조우 ♂ × 만우 ♀ → [[♂만우 ♀조우]]"],
+'k2-if4ta1':[
+  "(외) [[수정란이식]]: 다배란(CIDR → FSH 하루 2회 4일 → PGF) → AI 12시간 간격 2회",
+  "(외) **수정란이식**: AI 12시간 간격 2회 → [[7일째 채란(비외과적 관류)]] → [[6~8일째 황체 쪽 자궁각]]",
+  "(외) **수정란이식**: 발정 차이 [[±2일]] · [[1등급만]] 동결",
+  "(외) **수정란이식**: [[에틸렌글리콜]] = 직접이식"],
+'k2-oehnu8':[
+  "**★9 정소**: 정자+호르몬 생성. 체온보다 [[3~7℃↓]]",
+  "**★9 잠복정소(3~5%)**: 양쪽 [[불임]]/한쪽 [[가임]]",
+  "**★9 정소 하강**: 중기([[소·양]])·후기([[돼지·사람]])·출생전후(말)",
+  "**★9 정소 배치**: 반추([[직각]])·말([[평행]])·돼지(비스듬)"],
+'k2-1yvcxgt':[
+  "**★10 지지세포(세르톨리)** = 관 [[안]], [[FSH]], 혈액-정소 장벽·ABP",
+  "**★10 간질세포(라이디히)** = 관 [[사이]], [[LH]], 테스토스테론"],
+'k2-ttzgck':[
+  "**난소**: 소·양 [[편도]](10~20g/4~8g)·돼지 [[포도송이]](3~7g)·말 대두(40~80g)",
+  "**자궁**: 분열([[반추]])·쌍각([[돼지·개·산양·고양이]])·단(사람)·중복(설치류·토끼·기니피그)",
+  "**자궁경** = [[정자 저장소]]·진입 조절",
+  "**자궁소구**: 소 [[80~120]], 양 [[80~90]]",
+  "**사정**: 소·양 [[질]] / 돼지·말 [[자궁경관]]",
+  "**성분화**: [[SRY·AMH]](볼프/뮬러)"],
+'k2-b4oaiq':[
+  "★18 [[hCG]](사람 융모, [[LH]] 유사·난포낭종 치료·배란촉진) — 용량·일정 자료에 없음",
+  "[[eCG]](말 혈청, [[FSH]] 유사·번식장애 치료) — 용량·일정 자료에 없음",
+  "태반 [[PL]](GH 유사·유즙촉진) — 용량·일정 자료에 없음"],
+'k2-1kayy8j':[
+  "**성성숙 체중비**: 젖소 [[30~40%]] · 육우 [[55~65%]]",
+  "**성성숙 체중비**: 면양 [[40~63%]]",
+  "**돼지 성성숙**: 소규모 2~3두 [[지연]], 수퇘지 접촉 [[조기화]]",
+  "**무발정 원인**: 수유(PRL↑)·새끼·임신·[[난소낭종/자궁염/대사성 질환]]·스트레스·광주기·NEB"],
+'k2-1ts9s1q':[
+  "난포기(전+발, E<sub>2</sub>, [[20%]]) vs 황체기(후+휴, P<sub>4</sub>, [[80%]])",
+  "★3 [[휴지기]] = 황체 성숙·P<sub>4</sub> 최고·GnRH 억제",
+  "**발정 후 출혈**: 미경산우 [[80%]], 경산우 [[50%]](2~3일 전 발정)"],
+'k2-jc33ic':[
+  "소 = [[발정 종료 후]] 배란(⚠️ 10~11 vs 10~14 vs 14h / 개시 후 24~48·29~32h, 시간은 보류)",
+  "**배란**: 돼지 = [[개시 후 36~48h]](다른 강의 표 35~45h, 10~25개)",
+  "**배란**: 말 = [[종료 1~2일 전]]"],
+'k2-1bcce3d':[
+  "**착상 유형**: [[중심]](반추·돼지) · [[편심]](마우스·랫드)",
+  "**착상 유형**: [[벽내]](사람·영장류)",
+  "**정착**: 소 [[편측]] / 돼지 [[양측 분산]]"],
+'k2-1n7hp0r':[
+  "**송아지**: 제대 약 15cm 중 [[5cm 남기고 절단·강옥도 소독]]",
+  "**송아지**: 초유 Ig [[5.6~6.8]](일반유 0.09), [[90%↑]] 흡수",
+  "**송아지 초유 흡수**: 반추 태반 IgG 통과 ✕; 0h 급여 [[최고]] → 24h [[거의 불가]]"],
+'k2-1j6rfib':[
+  "**★19 계절번식**: 밤에 송과선 [[멜라토닌]]",
+  "**★19 계절번식**: [[장일성]](말) = 멜라토닌 [[↓]]",
+  "**★19 계절번식**: [[단일성]](면양·산양) = 멜라토닌 [[↑]]"],
+'k3-t1egif':[
+  "**건유우 최소 섬유소**: 전기 ADF [[27%]]/NDF [[35%]]",
+  "**건유우 최소 섬유소**: 후기 ADF [[21%]]/NDF [[28%]]",
+  "**메탄 손실**: GE의 [[3~10%]]"],
+'k3-10iynex':[
+  "**종부**: [[350 kg+]], [[13~15개월]]",
+  "최성기([[6~8주]]) < 최대 섭취량([[12~15주]])",
+  "건유기 약 [[60일]], BCS [[3.25~3.75]]"],
+'k3-17d9bko':[
+  "**★2 열처리 3법**: [[LTLT]] 63–65℃ 30분 / [[HTST]] 72–75℃ 15–20초(크림라인 영향 적음)",
+  "**★2 열처리 3법**: [[UHT]] ⚠️병기(표 135–140℃ 2–3초 vs 본문 130–150℃ 2–5초), 테트라팩 6층 무균충전"],
+'k3-1wz7egl':[
+  "**시유 규격**: 산도 [[0.18%↓]]",
+  "**시유 규격**: 유지방 [[3.0%↑]](무지방 [[0.5%↓]], ⚠️저지방 0.6–2.6 vs 2.0↓ 보류)",
+  "**시유 규격**: 세균수 n=5, c=2, m=[[10,000]], M=[[50,000]]",
+  "**시유 규격**: 대장균군 n=5, c=2, m=[[0]], M=[[10]](멸균 제외)"],
+'k3-1d9bo':[
+  "**가공유**: 커피고형분 [[0.5%↑]]면 가공유 제외(유음료). ⚠️무지유고형분 4.0 vs 7.2%, 세균수 오타 보류",
+  "**유음료** SNF [[4%↑]]",
+  "**유당분해우유** 유당 [[1.0%↓]]",
+  "[[강화우유]] 비타민 D 부족 보충"],
+'k3-rvsnmc':[
+  "**★3 버터**: [[W/O 에멀젼]](⚠️O/W 아님)",
+  "**★3 버터**: [[카로틴]](황색), 발효버터 향=[[디아세틸]]",
+  "**★3 버터 규격**: 버터 유지방 [[80%↑]]·수분 [[18%↓]]",
+  "**★3 버터 규격**: 버터 산가 [[2.8↓]] / 가공버터 유지방 [[30%↑]]",
+  "**★3 버터 규격**: 버터오일 유지방 [[99.6%↑]]·수분 [[0.3%↓]]"],
+'k3-xckz08':[
+  "**농축유(연유)**: 농축우유 유고형분 [[22%↑]]",
+  "**농축유(연유)**: 가당연유 수분 [[27%↓]]·유고형분 [[29%↑]]",
+  "**농축유(연유)**: 가당연유 유지방 [[8%↑]]·당 [[58%↓]]",
+  "**농축유(연유)**: 가당탈지연유 수분 [[29%↓]]·유고형분 [[25%↑]]",
+  "**농축유(연유)**: 석출 방지 [[유당]] 예외 허용"],
+'k4-89u5rs':[
+  "**돼지 지표**: 임신 [[115일]], 발정 [[21일]]",
+  "**돼지 지표**: 출하 [[115 kg]]/[[180일]]",
+  "**돼지 지표**: PSY [[23]] / MSY [[21]], 분만율 85%",
+  "**돼지 지표**: 초교배 [[130~140 kg]]/[[240일령]]",
+  "**돼지 지표**: 초교배 등지방 [[18~20 mm]]"],
+'k4-tqnzjl':[
+  "**돼지 급여**: 포유기 [[최대(6~7 kg)]], 임신 60~90일 [[최소(2.2~2.5 kg)]]",
+  "**돼지 급여**: 강정사양 [[3.5~4.0 kg]]",
+  "**돼지 초유**: 감마글로불린 0h [[8.6]] → 8h [[2.9]] g/100 mL",
+  "**돼지 초유**: 감마글로불린 8h 2.9 → 24h [[0.9]] g/100 mL"],
+'k4-2papqt':[
+  "**계사 습도**: 산란 초기 2주 [[60~70%]] · 육성 [[60%]] · 산란 45~60%",
+  "**계사 습도**: 산란 초기 2주 60~70% · 육성 60% · 산란 [[45~60%]]",
+  "**계사 습도**: 육계 초기 [[70%]] · 후기 [[60%]]"],
+'k4-pinwac':[
+  "**음수**: 21℃ 음수 ≈ 사료 [[2배]](30℃는 21℃의 [[2배]])",
+  "**계사**: 케이지 활동에너지 [[37%]] vs 평사 [[50%]]",
+  "**계사**: 케이지 활동에너지 37% vs 평사 50%(사료 [[6~7% 절약]])",
+  "**점등** 조도 백색 [[10 lux+]] / 갈색 [[20 lux+]](연장시간 지속 유지)"],
+'k4-13hhye2':[
+  "(외) **돼지 질병**: [[위축성비염]] 코 비뚤·비갑개 / [[유행성폐렴]] 마른기침·페니실린 ✕",
+  "(외) **돼지 질병**: [[흉막폐렴]] 피 거품·급사 / [[글래서]] 관절·섬유소",
+  "(외) **돼지 질병**: [[돈단독]] 마름모·페니실린 / [[부종병]] 눈꺼풀·대장균"],
+'k5-cxs6x2':[
+  "**아미노산**: [[L형]](대부분 생물체) vs [[D형]]",
+  "**아미노산**: [[길항작용]](구조 유사 경쟁)",
+  "**아미노산**: 길항작용 · [[불균형]] · [[독성]]"],
+'k5-10ounqg':[
+  "**부족 AA**: 옥수수([[라이신·트립토판]]), 대두박([[메티오닌·시스틴]])",
+  "**제1 제한 AA**: 돼지 [[라이신]], 닭 [[메티오닌]]",
+  "**생물가** = [[축적 N ÷ 흡수 N × 100]]"],
+'k5-58gv8s':[
+  "[[GE]] − 분 = [[DE]]",
+  "DE − 뇨·가스 = [[ME]] − 열량증가·발효열 = [[NE]]",
+  "1 cal = [[4.1855 J]], ⚠️ GE 4.2/9.4/5.6 vs 4.20/9.45/5.69 보류"],
+'k5-1a31v05':[
+  "**사료관리법**: 단미·배합·보조사료([[동물용의약 ✕]])",
+  "**INFIC Class 4 에너지**: CP [[20%↓]]·CF [[18%↓]](세포벽 35%↓)",
+  "**INFIC Class 5 단백질**: CP [[20%↑]]",
+  "**사료** 항생제 사용 금지([[2011.7]])"],
+'k5-ez787z':[
+  "**항영양인자(ANF)**: 대두박([[트립신저해·사포닌]], [[열처리]] 파괴)",
+  "**항영양인자(ANF)**: 면실박([[고시폴]], A≤400/AA≤100/AAA≤10 mg/kg)",
+  "**항영양인자(ANF)**: 채종박/캐놀라([[에루크산 <2%]], [[글루코시놀레이트 <30 μmoles/g]])",
+  "**항영양인자(ANF)**: 아마박([[리나마린→청산]])"],
+'k5-1j70m44':[
+  "**TDN 변화**: 봄 [[70~80%]] → 여름 [[50%↓]]",
+  "**TDN 변화**: 여름 50%↓ → 가을 [[약 70%]]",
+  "**TDN 생산비**: 생초 100 : 건초 [[200]] : 사일리지 [[300]]",
+  "**TDN 생산비**: 생초 100 : 곡류·부산물 [[600]]"],
+'k5-1n9szpq':[
+  "**형태**: 화본 잎 = [[잎몸·잎혀·잎귀·잎집]]",
+  "**형태**: 두과 잎 = [[턱잎·잎자루·작은잎자루·작은잎]]",
+  "**형태**: 두과 나비형 꽃 [[기판1·익판2·용골판2]]",
+  "**형태**: 두과 줄기 포복형([[화이트클로버]])·직립형([[알팔파]])·덩굴형(베치)"],
+'k5-13jvtjh':[
+  "**비료**: [[N]] 잎줄기 · [[P]] 우리나라 대부분 결핍(정착·뿌리·질소고정)",
+  "**비료**: [[K]] 저항성 · [[석회]] 주목적=산성 중화",
+  "**비료**: [[퇴비]] 양분·물리성·화학성"],
+'k5-4sdapt':[
+  "**유기산 순서**: [[초산 → 젖산 → (불량 시) 낙산]]",
+  "**사일리지 5단계** = 호흡(짧게) → 초산([[pH 6→5]]) → 유산([[pH 5.0↓]], 15~20일)",
+  "**사일리지 5단계**: 유산(pH 5.0↓, 15~20일) → 안정([[유산 1.0~1.5%]], [[pH 4.2↓]]) → 낙산(*Clostridia*)"],
+'k5-tfcukm':[
+  "★6 첨가제 안정성 [[8]]요인",
+  "**첨가제**: [[부형제]](표면) / [[희석제]](비중·입자)",
+  "**첨가제**: [[흡착제]](액체)",
+  "**시료량**: 건초 [[0.25kg]]·사일리지/초지 [[4kg]] *(개소 수 보류)*",
+  "**시료량**: 곡류 [[500g]] *(개소 수 보류)*"],
+'k5-gg4d8b':[
+  "**아플라톡신**: 어린/비유 [[10 ppb]] / 기타 배합 [[20 ppb]]",
+  "**아플라톡신**: 단미 [[50 ppb]]",
+  "오클라톡신 A [[200 ppb]]",
+  "Se 법정 [[2 ppm]](⚠️ 중독 5~10 ppm+)"]};
+const fam=id=>id.split('.')[0];
 const CARDS={},ITEMS={};
 DATA.subjects.forEach(s=>{
   const out=[];
@@ -648,16 +814,26 @@ DATA.subjects.forEach(s=>{
     const m=l.match(CIR);if(!m)return;
     const c=clean(m[2]),h=hide(m[2].trim());
     if(!h||c.length<6)return;
-    out.push({id:'k'+s.id+'-'+hash(m[2]),sid:s.id,kind:'요점',ch,f:h});
+    const id='k'+s.id+'-'+hash(m[2]),cut=SPLIT[id];
+    if(cut)cut.forEach((p,i)=>out.push({id:id+'.'+(i+1),sid:s.id,kind:'요점',ch,f:p.replaceAll('[[',COVER).replaceAll(']]',COVER_)}));
+    else out.push({id,sid:s.id,kind:'요점',ch,f:h});
   });
   CARDS[s.id]=out;out.forEach(c=>ITEMS[c.id]={c,sid:s.id});
   s.questions.forEach(q=>ITEMS[key(s.id,q.n)]={q,sid:s.id});
 });
 const isCard=id=>/^[wk]/.test(id);
-const recOf=id=>(isCard(id)?store.card:store.done)[id];
+// 나눈 카드에 제 기록이 없으면 나누기 전 카드의 기록을 이어받는다
+const recOf=id=>isCard(id)?store.card[id]||store.card[fam(id)]:store.done[id];
 const isCalc=q=>q.type==='계산'||q.kind==='계산';
 const qids=(s,f=q=>!isCalc(q))=>s.questions.filter(f).map(q=>key(s.id,q.n));
 const cids=s=>CARDS[s.id].map(c=>c.id);
+// 멈춰 둔 판에 나누기 전 카드가 있으면 나눈 카드로 바꿔 잇는다
+if(store.cur&&store.cur.q){
+  const c=store.cur,kids=id=>!ITEMS[id]&&SPLIT[id]?SPLIT[id].map((p,i)=>id+'.'+(i+1)):[id],now=c.q[c.pos];
+  if(now&&kids(now[0]).length>1)c.a=null;
+  c.q=c.q.flatMap((e,i)=>{const k=i<c.pos?[e[0]]:kids(e[0]);if(!e[1])c.n+=k.length-1;return k.map(id=>[id,e[1]])});
+  c.miss=(c.miss||[]).flatMap(id=>{const k=kids(id);c.n+=k.length-1;return k});
+}
 // 문제마다 풀이에 적힌 절 번호로 핵심정리의 그 절을 찾는다
 function secOf(sid,no){const i=DATA.subjects[sid-1].secs.findIndex(c=>c.title.startsWith(no+' '));return i<0?null:i}
 function lookup(id){
@@ -671,20 +847,25 @@ function lookup(id){
 /* 한 판에 넣을 것: 다시 볼 때가 된 것 절반, 처음 보는 것 절반 */
 function mix(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
+// 한 카드에서 나온 조각이 한 판에 몰리면 서로 답을 알려 주므로 하나만 넣고, 모자랄 때만 나머지로 채운다
 function compose(ids,size=SET){
-  const now=Date.now(),seen=ids.filter(recOf),fresh=mix(ids.filter(i=>!recOf(i)));
+  const now=Date.now(),seen=ids.filter(recOf),fresh=mix(ids.filter(i=>!recOf(i))),used=new Set(),held=[];
+  const one=i=>used.has(fam(i))?(held.push(i),false):!!used.add(fam(i));
+  const take=(a,n)=>{const r=[];while(a.length&&r.length<n){const i=a.shift();if(one(i))r.push(i)}return r};
   const order=(a,b)=>(recOf(a).ok-recOf(b).ok)||dueOf(recOf(a))-dueOf(recOf(b));
   const due=seen.filter(i=>dueOf(recOf(i))<=now).sort(order),later=seen.filter(i=>dueOf(recOf(i))>now).sort(order);
-  let r=due.slice(0,REVIEW),f=fresh.slice(0,size-r.length);
-  r=r.concat(due.slice(r.length,size-f.length));
-  const rest=later.slice(0,size-r.length-f.length);
-  return{ids:mix(r.concat(f,rest)),review:r.length+rest.length,fresh:f.length};
+  let r=take(due,REVIEW);
+  const f=take(fresh,size-r.length);
+  r=r.concat(take(due,size-r.length-f.length));
+  r=r.concat(take(later,size-r.length-f.length));
+  const more=held.slice(0,size-r.length-f.length),old=more.filter(recOf);
+  return{ids:mix(r.concat(f,more)),review:r.length+old.length,fresh:f.length+more.length-old.length};
 }
 const allQ=()=>DATA.subjects.flatMap(s=>qids(s)), allC=()=>DATA.subjects.flatMap(cids);
 
 function grade(id,ok,retry){
-  const map=isCard(id)?store.card:store.done,r=map[id],now=Date.now();
-  if(retry){if(ok&&r)r.d=day0(1);return}
+  const map=isCard(id)?store.card:store.done,r=recOf(id),now=Date.now();
+  if(retry){if(ok&&r)map[id]={...r,d:day0(1)};return}
   let b=boxOf(r),d;
   if(!ok){b=0;d=now}
   else if(!r){b=2}
@@ -892,7 +1073,7 @@ function fin(){
   const{n,right,miss,card}=last,t=todaySets(),u=card?'장':'문제';
   head(t>=GOAL?'오늘 목표를 채웠습니다':'한 판 끝',`오늘 ${t}판째`,'');
   paint(`<div class="res">${goalRing()}<div class="t">${n}${u} 중 ${right}${u} ${card?'앎':'맞힘'}</div>
-    <p class="cap">${miss.length?`틀린 ${miss.length}${u}는 내일부터 다시 나옵니다.`:'모두 며칠 뒤에 다시 물어봅니다.'}</p></div>
+    <p class="cap">${miss.length?`틀린 ${miss.length}${card?'장은':'문제는'} 내일부터 다시 나옵니다.`:'모두 며칠 뒤에 다시 물어봅니다.'}</p></div>
   ${miss.length?`<h2 class="sec">다시 볼 것</h2><div class="list">`+miss.map(id=>{const s=lookup(id),x=ITEMS[id];
     return `<button class="row" ${s===null?'disabled':`onclick="open_('coreRead',[${x.sid},${s}])"`}><span class="rb"><span class="mt">${label(id)}</span><span class="s">${x.q&&!(x.q.type==='OX')?'정답 '+inline(x.q.answer):x.q?'정답 '+esc(x.q.answer.trim()[0]):x.c.kind+' 카드'}</span></span>${s===null?'':CHEV}</button>`}).join('')+'</div>':''}
   <div class="next"><div class="btns"><button class="btn main" onclick="start(${card?'allC()':'allQ()'})">한 판 더</button><button class="btn soft" onclick="go('home')">그만</button></div></div>`,'dock');
