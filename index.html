@@ -652,7 +652,7 @@ function search(q){
   const snip=x=>{const i=x.b.toLowerCase().indexOf(lo);if(i<0)return x.s.name;const a=Math.max(0,i-16);return(a?'…':'')+hl(x.b.slice(a,i+q.length+44))+'…'};
   box.innerHTML=hit.length?`<p class="cap">${hit.length}곳에서 찾음${hit.length>60?' · 앞의 60곳만 보임':''}</p><div class="list">`+hit.slice(0,60).map(x=>
     `<button class="row" onclick="open_('coreRead',[${x.s.id},${x.i}])"><span class="rn">${x.s.id}</span><span class="rb"><span class="t">${hl(x.t)}</span><span class="s">${snip(x)}</span></span>${CHEV}</button>`).join('')+'</div>'
-    :empty(ic('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'),'찾은 절이 없소',`「${esc(q)}」 대신 더 짧은 낱말로 찾아 보세요.`);
+    :empty(ic('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'),'찾은 절이 없습니다',`「${esc(q)}」 대신 더 짧은 낱말로 찾아 보세요.`);
 }
 const short=t=>(t.match(/^\d+(?:~\d+)?장/)||[t.replace(/ (?:모음|안내).*$/,'').replace('읽기 전에','처음')])[0];
 const jump=a=>`<nav class="jump" aria-label="장 바로가기">${a.map((t,i)=>`<button onclick="leap(${i})">${esc(short(t))}</button>`).join('')}</nav>`;
@@ -698,7 +698,7 @@ function quizHome(){
 let queue=[],qi=0,qright=0,answered=null;
 function begin(q){
   queue=q;qi=0;qright=0;answered=null;
-  if(!queue.length){view='quiz';head('문제풀이','','');paint(empty(OK,'풀 문제가 없소','모두 풀었습니다.',`<button class="btn" onclick="go('home')">홈으로</button>`));return}
+  if(!queue.length){view='quiz';head('문제풀이','','');paint(empty(OK,'풀 문제가 없습니다','모두 풀었습니다.',`<button class="btn" onclick="go('home')">홈으로</button>`));return}
   open_('quiz');
 }
 function pool(ids){return ids.flatMap(id=>DATA.subjects[id-1].questions.map(q=>({sid:id,q})))}
@@ -750,7 +750,7 @@ function finish(ok){
   if(answered===qi)return;answered=qi;
   store.done[key(sid,q.n)]={ok,t:Date.now()};save();if(ok)qright++;
   $('.qprog i').style.width=(qi+1)/queue.length*100+'%';
-  $('#exp').innerHTML=`<div class="verdict ${ok?'ok':'no'}"><span class="o">${ok?OK:NO}</span>${ok?'맞았소':'틀렸소'}</div>${explainHtml(q)}`;
+  $('#exp').innerHTML=`<div class="verdict ${ok?'ok':'no'}"><span class="o">${ok?OK:NO}</span>${ok?'맞았습니다':'틀렸습니다'}</div>${explainHtml(q)}`;
   $('#exp').insertAdjacentHTML('afterend',`<div class="next"><div class="btns"><button class="btn" onclick="qi++;showQ()">${qi+1>=queue.length?'결과 보기':'다음 문제'}</button></div></div>`);
   fitTables();
   $('#exp').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'});
@@ -789,7 +789,7 @@ function wrong(){
     by.map(({s,q})=>`<h2 class="sec">${s.name} <small>${q.length}개</small></h2><div class="list">`+q.map(q=>
       `<details><summary><span class="rb">${inline(q.body.split('\n')[0])}<span class="s">${q.n}번 · ${esc(q.type)}</span></span>${CHEV}</summary>
         <div class="wans">${q.type==='객관식'?`<div class="ansbox"><small>정답</small><span class="a">${inline(q.answer)}</span></div>${md(q.explain.split('\n').slice(1).join('\n'))}`:explainHtml(q)}</div></details>`).join('')+'</div>').join('')
-    :empty(OK,'틀린 문제가 없소','문제를 풀다 틀리면 여기에 모입니다.',`<button class="btn" onclick="go('quiz')">문제 풀러 가기</button>`));
+    :empty(OK,'틀린 문제가 없습니다','문제를 풀다 틀리면 여기에 모입니다.',`<button class="btn" onclick="go('quiz')">문제 풀러 가기</button>`));
 }
 function sheet(s){
   // 종이용 머리글, 추가 조사 목록, 손으로 적는 빈 표는 화면에 내지 않는다
