@@ -94,7 +94,8 @@ h2.sec small{font-size:var(--f5);color:var(--muted);font-weight:400;letter-spaci
 .tally tbody th{padding:4px 0 0;font-size:var(--f4);font-weight:700}
 .tally tbody>tr>*{vertical-align:baseline}
 .tally td{padding-top:4px;font-size:var(--f2);font-weight:700;line-height:1.5;letter-spacing:-.02em}
-.tally tr>:first-child{padding-left:0;width:22%}
+.tally tr>:first-child{padding-left:0;width:17%}
+.tally td{white-space:nowrap}
 
 /* 목록 행 */
 .list{border-top:1px solid var(--line)}
@@ -332,6 +333,18 @@ details[open] summary .chev{transform:rotate(90deg)}
 .dot.k{background:var(--accent)}.dot.l{background:#9fd3b6}
 .hero .stats{margin-bottom:0;border-bottom:0}.hero .stats div{padding-bottom:0}
 .rb .bar2{margin-top:8px}
+/* 문제·카드 진도를 한 줄씩: 이름, 막대, 외움 / 전체 */
+.mt{display:grid;grid-template-columns:auto minmax(0,1fr) 62px;align-items:center;gap:10px;margin-top:4px;font-size:var(--f5);line-height:1.5;color:var(--muted)}
+.mt .bar2{margin:0}
+.mt em{font-style:normal;text-align:right;white-space:nowrap}
+h2.sec+.tally{margin:8px 0 0;border-bottom:1px solid var(--line)}
+h2.sec+.tally tbody tr:last-child>*{padding-bottom:12px}
+.tally td small{font-size:var(--f5);font-weight:500;color:var(--muted);letter-spacing:0}
+.say{margin-top:12px}
+.mts .mt{font-size:var(--f4);grid-template-columns:auto minmax(0,1fr) 74px}
+.mts .mt b{color:var(--ink)}
+.mts+.tally{border-bottom:1px solid var(--line);margin:16px 0 20px}
+.mts+.tally tbody tr:last-child>*{padding-bottom:12px}
 .many{font-weight:700;color:var(--wrong)}
 .row:disabled{color:inherit;cursor:default}
 .mt{display:block;font-size:var(--f4);line-height:1.5}
@@ -691,7 +704,12 @@ const TOTAL=DATA.subjects.reduce((n,s)=>n+s.questions.length,0);
 
 /* ── 외우기: 맞힐수록 뜸을 들여 다시 묻는다 ──
    기록은 예전 진도(done의 ok·t)에 단계 b와 다시 물을 날 d만 덧붙인다. */
-const DAY=864e5, GAP=[0,1,3,7,14,30], SET=10, REVIEW=5, GOAL=3;
+const DAY=864e5, GAP=[0,1,3,7,14,30], SET=10, REVIEW=5;
+/* 시험 회차를 바꿀 때는 여기만 고친다. LAST까지 모두 한 번씩 보고, 그 뒤 시험까지는 복습만 한다 */
+const ymd=(y,m,d)=>new Date(y,m-1,d).getTime();
+const EXAM={name:'2027년 1회 필기',day:ymd(2027,2,12),when:'필기 2/12~3/2',
+  apply:ymd(2027,1,18),applyEnd:ymd(2027,1,21),applyWhen:'1/18~1/21',
+  last:ymd(2027,2,5),lastWhen:'2/5'};
 if(!store.card)store.card={};
 const day0=(n=0)=>{const t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()+n);return t.getTime()};
 const dayKey=()=>{const t=new Date();return t.getFullYear()+'-'+(t.getMonth()+1)+'-'+t.getDate()};
@@ -955,6 +973,7 @@ const allQ=()=>DATA.subjects.flatMap(s=>qids(s)), allC=()=>DATA.subjects.flatMap
 function grade(id,ok,retry){
   const map=isCard(id)?store.card:store.done,r=recOf(id),now=Date.now();
   if(retry){if(ok&&r)map[id]={...r,d:day0(1)};return}
+  plan(); // 자정을 넘겼으면 이 답은 새 날의 몫으로 센다
   let b=boxOf(r),d;
   if(!ok){b=0;d=now}
   else if(!r){b=2}
@@ -963,6 +982,39 @@ function grade(id,ok,retry){
   else d=dueOf(r);
   if(d===undefined)d=day0(GAP[b]);
   map[id]={ok,t:now,b,d,x:((r&&r.x)||0)+(ok?0:1)};
+}
+/* ── 하루 몫 ──
+   처음 보는 것을 EXAM.last까지 고르게 나눈다. 문제(q)와 카드(c)를 따로 센다.
+   n: 오늘 몫, f: 오늘을 시작할 때 처음 보는 것의 수, l: 오늘을 시작할 때 밀려 있던 수.
+   오늘 몫을 먼저 채우고, 넘치면 밀린 것이 준다. 못 채운 몫은 다음 날 밀린 것이 된다.
+   밀린 것도 없이 더 했으면 남은 날의 몫이 준다. */
+const gap=(a,b)=>Math.round((a-b)/DAY);
+const KIND={q:()=>allQ(),c:()=>allC()};
+function plan(){
+  const t=day0(),p=store.plan,ok=o=>o&&[o.n,o.f,o.l].every(Number.isFinite);
+  const good=p&&p.e===EXAM.last&&p.s<=p.d&&p.d<=t&&ok(p.q)&&ok(p.c);
+  if(good&&p.d===t)return p;
+  const s=good?p.s:t,end=s<=EXAM.last?EXAM.last:EXAM.day-DAY;
+  // left: 그날을 포함해 끝 날까지 남은 날
+  const share=(f,l,left)=>left>0?Math.ceil((f-l)/left):0,N={d:t,s,e:EXAM.last};
+  for(const k in KIND){
+    const f=tally(KIND[k]()).fresh;let l=0;
+    if(good){
+      const o=p[k];l=Math.min(f,Math.max(0,o.l+o.n-Math.max(0,o.f-f)));
+      // 앱을 열지 않은 날의 몫도 밀린 것에 더한다
+      for(let i=gap(t,p.d)-1;i>0&&l<f;i--)l=Math.min(f,l+share(f,l,gap(end,t)+1+i));
+    }
+    N[k]={n:share(f,l,gap(end,t)+1),f,l};
+  }
+  store.plan=N;save();
+  return N;
+}
+function today(k){
+  const o=plan()[k],ids=KIND[k](),T=tally(ids),now=Date.now(),due=ids.filter(i=>{const r=recOf(i);return r&&dueOf(r)<=now}).length;
+  const done=Math.max(0,o.f-T.fresh),left=Math.min(T.fresh,Math.max(0,o.n-done));
+  // 한 판에는 복습이 REVIEW개까지 섞인다. 남은 몫을 채우려면 몇 판인지 센다
+  let runs=0;for(let r=left,d=due;r>0;runs++){const v=Math.min(REVIEW,d);d-=v;r-=SET-v}
+  return{n:o.n,done,left,late:Math.min(T.fresh,Math.max(0,o.l-Math.max(0,done-o.n))),runs,due,T};
 }
 function tally(ids){
   let known=0,learning=0,bad=0;
@@ -973,7 +1025,6 @@ const bar2=t=>`<span class="bar bar2"><i style="width:${t.known/t.total*100}%"><
 const rate=st=>st.rate===null?'—':st.rate+'%';
 const pct=st=>st.total?st.done/st.total*100:0;
 const bar=(p,c='')=>`<span class="bar ${c}"><i style="width:${p}%"></i></span>`;
-function days(y,m,d){const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(y,m-1,d)-t)/864e5)}
 const dtxt=n=>n>0?'D-'+n:n===0?'D-DAY':'D+'+(-n);
 function head(title,left,right){
   $('#htitle').textContent=title;
@@ -1001,6 +1052,8 @@ addEventListener('popstate',e=>{
 });
 
 let view='home';
+// 홈을 켜 둔 채 날이 바뀌면 다시 그린다
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('.hero')&&(store.plan||{}).d!==day0())home()});
 const ICONS={
   home:'<path d="m4 11 8-7 8 7"/><path d="M6 9.5V20h12V9.5"/>',
   cards:'<rect x="3" y="7" width="13" height="14" rx="2.5"/><path d="M8 3.5h10.5A2.5 2.5 0 0 1 21 6v11"/>',
@@ -1020,7 +1073,22 @@ function ring(p,big,label,say){
       stroke-dasharray="${(c*p/100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 56 56)"/>`:''}</svg>
     <div class="ring-in"><div class="n">${big}</div><small>${label}</small></div></div>`;
 }
-const goalRing=()=>{const n=todaySets();return ring(n/GOAL*100,`${n}<span> / ${GOAL}판</span>`,'오늘',`오늘 ${GOAL}판 가운데 ${n}판`)};
+// 오늘 몫을 얼마나 채웠는지. 새로 볼 것이 없는 날은 복습할 것의 수를 보인다
+function goalRing(q=today('q'),c=today('c')){
+  const n=q.n+c.n,due=q.due+c.due;
+  if(!n)return ring(due?0:100,due||'0','복습할 것',`복습할 것 ${due}개`);
+  const p=Math.floor((n-q.left-c.left)/n*100);
+  return ring(p,`${p}<span>%</span>`,'오늘 몫',`오늘 몫의 ${p}퍼센트를 했습니다`);
+}
+function todayTable(q,c){
+  const late=q.late+c.late>0,rest=!(q.n+c.n);
+  const line=(name,u,x)=>`<tr><th scope="row">${name}</th>${rest?`<td>${x.due}<small>${u}</small></td>`
+    :`<td>${x.n?`${x.done}<small> / ${x.n}</small>`:'<small>다 봄</small>'}</td>`}${late?`<td>${x.late?`${x.late}<small>${u}</small>`:'<small>없음</small>'}</td>`:''}${rest?'':`<td>${x.left?`${x.runs}<small>판</small>`:'<small>끝</small>'}</td>`}</tr>`;
+  const all=!(q.T.fresh+c.T.fresh);
+  const by=store.plan.s<=EXAM.last?EXAM.lastWhen:'시험 전날';
+  const say=late?(rest?'새로 볼 것을 하면 밀린 것이 줄어듭니다.':'오늘 몫보다 더 하면 밀린 것이 줄어듭니다.'):all?'모두 한 번씩 봤습니다. 이제 복습만 하면 됩니다.':rest?'이제 복습하는 때입니다.':q.left+c.left?`하루에 이만큼이면 ${by}까지 모두 한 번씩 봅니다.`:'오늘 몫을 다 했습니다.';
+  return `<table class="tally"><thead><tr><td></td><th scope="col">${rest?'복습할 것':'오늘'}</th>${late?'<th scope="col">밀린 것</th>':''}${rest?'':'<th scope="col">남은 판</th>'}</tr></thead><tbody>${line('문제','개',q)}${line('카드','장',c)}</tbody></table><p class="cap say">${say}</p>`;
+}
 const row=(id,t,s,on,extra='')=>`<button class="row" onclick="${on}"><span class="rn">${id}</span><span class="rb"><span class="t">${t}</span><span class="s">${s}</span>${extra}</span>${CHEV}</button>`;
 const empty=(icon,t,p,b)=>`<div class="empty"><div class="o">${icon}</div><div class="t">${t}</div><p>${p}</p>${b||''}</div>`;
 
@@ -1035,24 +1103,28 @@ function resume(k){
   if(c!==store.cur){const o=paused(!k);store.cur=c;store.hold=o||null;save()}
   open_('play');
 }
+const meter=(n,t)=>`<span class="mt"><b>${n}</b>${bar2(t)}<em>${t.known} / ${t.total}</em></span>`;
+const tallyTable=(T,C)=>{
+  const line=(n,t)=>`<tr><th scope="row">${n}</th><td>${t.known}</td><td>${t.learning}</td><td>${t.fresh}</td></tr>`;
+  return `<table class="tally"><thead><tr><td></td><th scope="col">외움</th><th scope="col">외우는 중</th><th scope="col">처음</th></tr></thead><tbody>${line('문제',T)}${line('카드',C)}</tbody></table>`;
+};
 function home(){
   view='home';
-  const d=days(2027,2,12),a=days(2027,1,18),z=days(2027,1,21),now=new Date();
-  head('축산기사 외우기','2027년 1회 필기',`${now.getMonth()+1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일`);
-  const T=tally(allQ()),C=tally(allC()),pq=paused(false),pc=paused(true);
-  const line=(n,t)=>`<tr><th scope="row">${n}</th><td>${t.known}</td><td>${t.learning}</td><td>${t.fresh}</td></tr>`;
+  const until=t=>gap(t,day0()),d=until(EXAM.day),a=until(EXAM.apply),z=until(EXAM.applyEnd),now=new Date();
+  head('축산기사 외우기',EXAM.name,`${now.getMonth()+1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일`);
+  const q=today('q'),k=today('c'),pq=paused(false),pc=paused(true);
   const go_=(k,p,name,ids,cls)=>{
     if(p)return `<button class="btn two${cls}" onclick="resume(${k})">${name} 이어서<small>${p.pos+1} / ${p.q.length}</small></button>`;
     const n=compose(ids());
     return `<button class="btn two${cls}" onclick="start(${k?'allC()':'allQ()'})">${name} 한 판<small>${[n.review&&'복습 '+n.review,n.fresh&&`새 ${name} `+n.fresh].filter(Boolean).join(' · ')}</small></button>`;
   };
-  const apply=a>0?['원서접수까지 '+dtxt(a),'1/18~1/21']:z>=0?['지금 원서접수 중',z?`마감 ${dtxt(z)}`:'오늘 마감']:null;
-  paint(`<section class="hero"><div class="hero-t">${goalRing()}<div class="dd"><div class="k">시험까지</div><div class="v">${dtxt(d)}</div><div class="s">필기 2/12~3/2</div></div></div>
-    <table class="tally"><thead><tr><td></td><th scope="col">외움</th><th scope="col">외우는 중</th><th scope="col">처음</th></tr></thead><tbody>${line('문제',T)}${line('카드',C)}</tbody></table></section>
+  const apply=a>0?['원서접수까지 '+dtxt(a),EXAM.applyWhen]:z>=0?['지금 원서접수 중',z?`마감 ${dtxt(z)}`:'오늘 마감']:null;
+  paint(`<section class="hero"><div class="hero-t">${goalRing(q,k)}<div class="dd"><div class="k">시험까지</div><div class="v">${dtxt(d)}</div><div class="s">${EXAM.when}</div></div></div>
+    ${todayTable(q,k)}</section>
   ${pq||pc?`<div class="tip redo"><b>새로 시작하려면</b>${pq?'<button onclick="start(allQ())">문제 새 판</button>':''}${pc?'<button onclick="start(allC())">카드 새 판</button>':''}</div>`:''}
   ${apply?`<p class="tip"><b>${apply[0]}</b><span>${apply[1]}</span></p>`:''}
-  <h2 class="sec">과목 <small>문제 진도</small></h2>${LEGEND}<div class="list">`+DATA.subjects.map(s=>{const t=tally(qids(s));
-    return row(s.id,s.name,`외움 ${t.known} · 외우는 중 ${t.learning} · 처음 ${t.fresh}`,`open_('subject',[${s.id}])`,bar2(t))}).join('')+`</div>
+  <h2 class="sec">진도</h2>${tallyTable(q.T,k.T)}
+  <h2 class="sec">과목 <small>외움 / 전체</small></h2>${LEGEND}<div class="list">`+DATA.subjects.map(s=>row(s.id,s.name,meter('문제',tally(qids(s)))+meter('카드',tally(cids(s))),`open_('subject',[${s.id}])`)).join('')+`</div>
   <div class="next"><div class="btns">${go_(false,pq,'문제',allQ,'')}${go_(true,pc,'카드',allC,' soft')}</div></div>`,'dock');
 }
 function subject(id){
@@ -1061,7 +1133,7 @@ function subject(id){
   head(s.name,id+'과목','');
   const r=(i,a,b,on)=>`<button class="row" onclick="${on}"><span class="rn">${ic(ICONS[i])}</span><span class="rb"><span class="t">${a}</span><span class="s">${b}</span></span>${CHEV}</button>`;
   paint(`<button class="back" onclick="go('home')">${BACK}홈</button>
-  ${bar2(t)}<div class="stats" style="border-top:0;margin-top:0"><div><span>외움</span><b>${t.known}</b></div><div><span>외우는 중</span><b>${t.learning}</b></div><div><span>처음</span><b>${t.fresh}</b></div></div>
+  <div class="mts">${meter('문제',t)}${meter('카드',k)}</div>${tallyTable(t,k)}
   <div class="list">
     ${r('cards','카드 한 판',`용어와 요점 ${k.total}장 · 외움 ${k.known}`,`start(cids(DATA.subjects[${id-1}]))`)}
     ${ct?r('calc','계산 문제',`종이가 있을 때 · ${ct.total}문제 · 외움 ${ct.known}`,`start(qids(DATA.subjects[${id-1}],isCalc))`):''}
@@ -1173,9 +1245,9 @@ const label=id=>{const{q,c}=ITEMS[id];return q?inline(q.body.split('\n')[0]):c.k
 function fin(){
   if(!last)return home();
   view='home';
-  const{n,right,miss,card}=last,t=todaySets(),u=card?'장':'문제';
-  head(t>=GOAL?'오늘 목표를 채웠습니다':'한 판 끝',`오늘 ${t}판째`,'');
-  paint(`<div class="res">${goalRing()}<div class="t">${n}${u} 중 ${right}${u} ${card?'앎':'맞힘'}</div>
+  const{n,right,miss,card}=last,t=todaySets(),q=today('q'),k=today('c'),full=q.n+k.n>0&&!(q.left+k.left),u=card?'장':'문제';
+  head(full?'오늘 몫을 다 했습니다':'한 판 끝',`오늘 ${t}판째`,'');
+  paint(`<div class="res">${goalRing(q,k)}<div class="t">${n}${u} 중 ${right}${u} ${card?'앎':'맞힘'}</div>
     <p class="cap">${miss.length?`틀린 ${miss.length}${card?'장은':'문제는'} 내일부터 다시 나옵니다.`:'모두 며칠 뒤에 다시 물어봅니다.'}</p></div>
   ${miss.length?`<h2 class="sec">다시 볼 것</h2><div class="list">`+miss.map(id=>{const s=lookup(id),x=ITEMS[id];
     return `<button class="row" ${s===null?'disabled':`onclick="open_('coreRead',[${x.sid},${s}])"`}><span class="rb"><span class="mt">${label(id)}</span><span class="s">${x.q&&!(x.q.type==='OX')?'정답 '+inline(x.q.answer):x.q?'정답 '+esc(x.q.answer.trim()[0]):x.c.kind+' 카드'}</span></span>${s===null?'':CHEV}</button>`}).join('')+'</div>':''}
