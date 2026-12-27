@@ -334,15 +334,15 @@ details[open] summary .chev{transform:rotate(90deg)}
 .hero .stats{margin-bottom:0;border-bottom:0}.hero .stats div{padding-bottom:0}
 .rb .bar2{margin-top:8px}
 /* 문제·카드 진도를 한 줄씩: 이름, 막대, 외움 / 전체 */
-.mt{display:grid;grid-template-columns:auto minmax(0,1fr) 62px;align-items:center;gap:10px;margin-top:4px;font-size:var(--f5);line-height:1.5;color:var(--muted)}
-.mt .bar2{margin:0}
-.mt em{font-style:normal;text-align:right;white-space:nowrap}
+.meter{display:grid;grid-template-columns:auto minmax(0,1fr) 62px;align-items:center;gap:10px;margin-top:4px;font-size:var(--f5);line-height:1.5;color:var(--muted)}
+.meter .bar2{margin:0}
+.meter em{font-style:normal;text-align:right;white-space:nowrap}
 h2.sec+.tally{margin:8px 0 0;border-bottom:1px solid var(--line)}
 h2.sec+.tally tbody tr:last-child>*{padding-bottom:12px}
 .tally td small{font-size:var(--f5);font-weight:500;color:var(--muted);letter-spacing:0}
 .say{margin-top:12px}
-.mts .mt{font-size:var(--f4);grid-template-columns:auto minmax(0,1fr) 74px}
-.mts .mt b{color:var(--ink)}
+.mts .meter{font-size:var(--f4);grid-template-columns:auto minmax(0,1fr) 74px}
+.mts .meter b{color:var(--ink)}
 .mts+.tally{border-bottom:1px solid var(--line);margin:16px 0 20px}
 .mts+.tally tbody tr:last-child>*{padding-bottom:12px}
 .many{font-weight:700;color:var(--wrong)}
@@ -1103,7 +1103,7 @@ function resume(k){
   if(c!==store.cur){const o=paused(!k);store.cur=c;store.hold=o||null;save()}
   open_('play');
 }
-const meter=(n,t)=>`<span class="mt"><b>${n}</b>${bar2(t)}<em>${t.known} / ${t.total}</em></span>`;
+const meter=(n,t)=>`<span class="meter"><b>${n}</b>${bar2(t)}<em>${t.known} / ${t.total}</em></span>`;
 const tallyTable=(T,C)=>{
   const line=(n,t)=>`<tr><th scope="row">${n}</th><td>${t.known}</td><td>${t.learning}</td><td>${t.fresh}</td></tr>`;
   return `<table class="tally"><thead><tr><td></td><th scope="col">외움</th><th scope="col">외우는 중</th><th scope="col">처음</th></tr></thead><tbody>${line('문제',T)}${line('카드',C)}</tbody></table>`;
