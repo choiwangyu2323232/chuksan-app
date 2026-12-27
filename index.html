@@ -34,6 +34,7 @@ html{-webkit-text-size-adjust:100%}
 body{
   margin:0;background:var(--bg);color:var(--ink);
   font-family:var(--font);font-size:16px;line-height:1.5;
+  word-break:keep-all;overflow-wrap:break-word;
   -webkit-tap-highlight-color:transparent;
   font-variant-numeric:tabular-nums;
 }
@@ -152,18 +153,28 @@ h2 small{font-size:13px;color:var(--muted);font-weight:500}
 .read{padding:22px 20px}
 .read .kicker{font-size:13px;font-weight:700;color:var(--accent-ink);margin-bottom:6px}
 .read>h2{margin:0 0 14px;font-size:24px;line-height:1.35;letter-spacing:-0.5px;display:block}
-.md{font-size:16.5px;line-height:1.75;overflow-wrap:break-word;letter-spacing:-0.1px}
-.md p{margin:0 0 14px}
+.md{font-size:16.5px;line-height:1.75;color:#26262c;letter-spacing:-0.1px}
+.md p{margin:0 0 16px}
 .md h2,.md h3,.md h4,.md h5{letter-spacing:-0.3px;line-height:1.4;display:block}
-.md h2{font-size:21px;font-weight:800;margin:30px 0 10px}
-.md h3{font-size:18px;font-weight:800;margin:26px 0 8px}
-.md h4{font-size:16.5px;font-weight:700;margin:22px 0 6px}
-.md h5{font-size:15.5px;font-weight:700;margin:18px 0 6px;color:var(--muted)}
+.md h2{font-size:21px;font-weight:800;margin:34px 0 12px;color:var(--ink)}
+.md h3{font-size:18px;font-weight:800;margin:28px 0 10px;color:var(--ink)}
+.md h4{font-size:16.5px;font-weight:800;margin:24px 0 8px;color:var(--ink)}
+.md h5{font-size:15.5px;font-weight:700;margin:20px 0 8px;color:var(--muted)}
 .md>h2:first-child,.md>h3:first-child{margin-top:4px}
-.md ul,.md ol{margin:0 0 14px;padding-left:22px}
-.md li{margin:5px 0}
-.md li::marker{color:var(--muted)}
-.md b,.md strong{font-weight:700}
+.md ul,.md ol{margin:0 0 18px;padding-left:24px}
+.md li{margin:0 0 10px;padding-bottom:10px;line-height:1.7;border-bottom:1px solid var(--line)}
+.md li:last-child{border-bottom:0;padding-bottom:0;margin-bottom:0}
+.md li::marker{color:var(--muted);font-weight:700}
+.md b,.md strong{font-weight:800;color:var(--ink)}
+/* 치트시트 번호 항목: 항목마다 카드 */
+.md .items{display:flex;flex-direction:column;gap:10px;margin:0 0 20px}
+.md .item{
+  display:flex;gap:10px;align-items:flex-start;
+  background:var(--field);border-radius:16px;padding:14px 16px;
+  font-size:16px;line-height:1.7;
+}
+.md .item .inum{flex:none;font-weight:800;color:var(--accent-ink);line-height:1.7}
+.md .item .ibody{flex:1;min-width:0}
 .md code{background:var(--field);padding:1px 6px;border-radius:6px;font-size:.92em;font-family:inherit;font-weight:600}
 .md blockquote{
   margin:14px 0;padding:12px 16px;background:var(--field);border-radius:14px;
@@ -171,10 +182,13 @@ h2 small{font-size:13px;color:var(--muted);font-weight:500}
 }
 .md blockquote p:last-child{margin-bottom:0}
 .md hr{border:0;border-top:1px solid var(--line);margin:22px 0}
-.md .tw{overflow-x:auto;margin:0 -20px 16px;padding:0 20px;-webkit-overflow-scrolling:touch}
-.md table{border-collapse:collapse;font-size:14.5px;line-height:1.55;min-width:100%}
-.md th,.md td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top;white-space:normal}
-.md th{font-weight:700;border-bottom:2px solid var(--ink);white-space:nowrap}
+.md .tw{overflow-x:auto;margin:4px -20px 20px;padding:0 20px;-webkit-overflow-scrolling:touch}
+.md table{border-collapse:collapse;font-size:15px;line-height:1.55;min-width:100%}
+.md th,.md td{
+  border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;
+  min-width:72px;word-break:keep-all;overflow-wrap:normal;
+}
+.md th{font-weight:800;color:var(--ink);background:var(--field);border-bottom:2px solid var(--ink);white-space:nowrap}
 .md tr:last-child td{border-bottom:0}
 .md sub,.md sup{font-size:.72em}
 .pager{display:flex;gap:8px}
@@ -271,7 +285,8 @@ function md(t){
       let rows=[];
       while(i<lines.length&&/^\s*\|.*\|\s*$/.test(lines[i])){rows.push(lines[i]);i++}
       const cells=r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
-      h+='<div class="tw"><table>';
+      const ncol=cells(rows[0]).length;
+      h+=`<div class="tw"><table style="min-width:max(100%,${ncol*112}px)">`;
       rows.forEach((r,ri)=>{
         if(/^[\s|:-]+$/.test(r))return;
         const tag=ri===0?'th':'td';
@@ -284,9 +299,17 @@ function md(t){
     if(/^\s*>\s?/.test(ln)){let q=[];while(i<lines.length&&/^\s*>\s?/.test(lines[i])){q.push(lines[i].replace(/^\s*>\s?/,''));i++}h+=`<blockquote>${md(q.join('\n'))}</blockquote>`;continue}
     if(/^\s*[-*]\s/.test(ln)){h+='<ul>';while(i<lines.length&&/^\s*[-*]\s/.test(lines[i])){h+=`<li>${inline(lines[i].replace(/^\s*[-*]\s/,''))}</li>`;i++}h+='</ul>';continue}
     if(/^\s*\d+\.\s/.test(ln)){h+='<ol>';while(i<lines.length&&/^\s*\d+\.\s/.test(lines[i])){h+=`<li>${inline(lines[i].replace(/^\s*\d+\.\s/,''))}</li>`;i++}h+='</ol>';continue}
+    if(/^\s*[①-⑳㉑-㊿]\s/.test(ln)){
+      h+='<div class="items">';
+      while(i<lines.length&&/^\s*[①-⑳㉑-㊿]\s/.test(lines[i])){
+        const m=lines[i].trim().match(/^([①-⑳㉑-㊿])\s*(.*)$/);
+        h+=`<div class="item"><span class="inum">${m[1]}</span><div class="ibody">${inline(m[2])}</div></div>`;i++;
+      }
+      h+='</div>';continue;
+    }
     if(!ln.trim()){i++;continue}
     let p=[ln];i++;
-    while(i<lines.length&&lines[i].trim()&&!/^(#{1,6}\s|\s*[-*]\s|\s*\d+\.\s|\s*>|\s*\||\s*---)/.test(lines[i])){p.push(lines[i]);i++}
+    while(i<lines.length&&lines[i].trim()&&!/^(#{1,6}\s|\s*[-*]\s|\s*\d+\.\s|\s*>|\s*\||\s*---|\s*[①-⑳㉑-㊿]\s)/.test(lines[i])){p.push(lines[i]);i++}
     h+=`<p>${p.map(inline).join('<br>')}</p>`;
   }
   return `<div class="md">${h}</div>`;
