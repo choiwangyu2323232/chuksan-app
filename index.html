@@ -395,7 +395,7 @@ function clean(s){
   // 남은 찌꺼기
   s=s.replace(/\(\.[^()]{0,8}(?:은|는)\)/g,'').replace(/\(\s*※?\s*\)/g,'').replace(/\(\s*[,·:：\s]*\)/g,'').replace(/``/g,'');
   s=s.replace(/\(\s*[,·]\s*/g,'(').replace(/\s*[,·]\s*\)/g,')').replace(/\s*[—–]\s*\)/g,')').replace(/\(\s*[—–]\s*/g,'(');
-  s=s.replace(/\*\*\s*\*\*/g,'').replace(/(^|\s)\*\s*\*(?=\s|$)/g,'$1');
+  s=s.replace(/\*\*(\s*)\*\*/g,(m,x)=>x?' ':'').replace(/(^|\s)\*\s*\*(?=\s|$)/g,'$1');
   s=s.replace(/\s+([.,;!?)\]]|:(?!\s))/g,'$1').replace(/([(\[])\s+/g,'$1');
   s=s.replace(/ +\*\*(?=[:.,)]|$)/g,'**').replace(/\*\* +(?=[.,])/g,'**').replace(/\*\*\*(?=\()/g,'** *');
   s=s.replace(/ {2,}/g,' ').replace(/\s+·(?:\s+·)+\s+/g,' · ').replace(/^\s*[·,]\s*|\s*[·,]\s*$/g,'');
