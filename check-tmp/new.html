@@ -462,12 +462,15 @@ function table(rows){
   const R=rows.filter(r=>!/^[\s|:-]+$/.test(r)).map(cells),n=R[0].length;
   // 칸 너비: 가장 긴 칸과 낱말 하나의 길이로 어림한다
   const w=t=>[...t].reduce((a,c)=>a+(c.charCodeAt(0)>0x2e80?14.5:8.2),0);
-  const min=[...Array(n)].map((_,c)=>{
+  const word=[...Array(n)].map((_,c)=>Math.max(...R.map(r=>Math.max(0,...plain(r[c]||'').split(/\s+/).map(w))))+14);
+  let min=[...Array(n)].map((_,c)=>{
     const ts=R.map(r=>plain(r[c]||''));
-    const word=Math.max(...ts.map(t=>Math.max(0,...t.split(/\s+/).map(w))));
     const full=Math.max(...ts.map(w));
-    return Math.round(Math.min(Math.max(word,Math.min(full,full>520?240:full>260?170:112)),240))+14;
+    return Math.round(Math.min(Math.max(word[c]-14,Math.min(full,full>520?240:full>260?170:112)),240))+14;
   });
+  // 조금만 넘치는 표는 낱말이 끊기지 않는 데까지 줄여 한 화면에 담는다
+  const sum=a=>a.reduce((x,y)=>x+y,0),room=Math.min(innerWidth,560)-32,low=word.map((x,c)=>Math.min(min[c],Math.max(x,64)));
+  if(sum(min)>room&&sum(min)<=room*1.35&&sum(low)<=room){const k=(room-sum(low))/((sum(min)-sum(low))||1);min=min.map((m,c)=>Math.floor(low[c]+(m-low[c])*k))}
   return '<div class="tw"><div class="ts"><table>'+R.map((r,i)=>'<tr>'+[...Array(n)].map((_,c)=>
     i?`<td>${r[c]||''}</td>`:`<th scope="col" style="min-width:${min[c]}px">${r[c]||''}</th>`).join('')+'</tr>').join('')+'</table></div></div>';
 }
