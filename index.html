@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>축산기사 공부</title>
+<meta name="theme-color" content="#1d5c3f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--bg:#f6f4ee;--card:#fff;--ink:#22271f;--mut:#6b7263;--acc:#1d5c3f;--acc2:#e7f0e9;--line:#e2ded2;--bad:#b3372c;--badbg:#fbeae8;--ok:#1d7a45;--okbg:#e6f4ea;--chip:#efe9da}
+@media(prefers-color-scheme:dark){:root{--bg:#151713;--card:#1f221d;--ink:#eceee6;--mut:#a3a998;--acc:#7fc79b;--acc2:#24382c;--line:#33372f;--bad:#ff9a8f;--badbg:#3d2422;--ok:#8fd6a8;--okbg:#22382a;--chip:#2b2f27}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Noto Sans KR",sans-serif;line-height:1.65}
+header{position:sticky;top:0;background:var(--bg);padding:14px 16px 8px;z-index:5;border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin:0}header .sub{color:var(--mut);font-size:13px}
+main{max-width:760px;margin:0 auto;padding:14px 14px 90px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:5}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:10px 2px 14px;font-size:12px;cursor:pointer}
+nav button.on{color:var(--acc);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 12px}
+.subj{cursor:pointer}.subj h2{margin:0 0 4px;font-size:17px}.meta{color:var(--mut);font-size:13px}
+.bar{height:8px;background:var(--chip);border-radius:99px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--acc)}
+.btn{display:inline-block;background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:15px;cursor:pointer;margin:4px 4px 4px 0}
+@media(prefers-color-scheme:dark){.btn{color:#10231a;font-weight:700}}
+.btn.ghost{background:var(--acc2);color:var(--acc)}
+.chip{display:inline-block;background:var(--chip);border-radius:99px;padding:2px 10px;font-size:12px;margin-right:6px;color:var(--mut)}
+input[type=search]{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:16px}
+.toc a{display:block;color:var(--ink);text-decoration:none;padding:9px 4px;border-bottom:1px solid var(--line)}
+.toc .ch{font-weight:700;margin-top:16px;color:var(--acc)}
+.md{overflow-wrap:break-word}.md table{border-collapse:collapse;width:100%;font-size:13.5px;display:block;overflow-x:auto}
+.md th,.md td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.md th{background:var(--acc2)}.md code{background:var(--chip);padding:1px 5px;border-radius:5px;font-size:.92em}
+.md blockquote{border-left:3px solid var(--acc);margin:10px 0;padding:2px 12px;color:var(--mut)}
+.md hr{border:0;border-top:1px solid var(--line)}
+.choice{display:block;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);color:var(--ink);border-radius:12px;padding:13px 14px;margin:8px 0;font-size:15.5px;cursor:pointer;line-height:1.55}
+.choice.right{border-color:var(--ok);background:var(--okbg)}.choice.wrong{border-color:var(--bad);background:var(--badbg)}
+.explain{background:var(--acc2);border-radius:12px;padding:14px;margin-top:14px}
+.qbody{font-size:16.5px;font-weight:600}
+.big{font-size:26px;font-weight:800;color:var(--acc)}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<header><h1>축산기사 공부</h1><div class="sub" id="hsub"></div></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script src="data.js"></script>
+<script>
+const $=s=>document.querySelector(s), app=$('#app');
+const CIRC=['①','②','③','④'];
+let store=JSON.parse(localStorage.getItem('chuksan')||'{"done":{}}');
+const save=()=>localStorage.setItem('chuksan',JSON.stringify(store));
+const key=(sid,n)=>sid+'-'+n;
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function inline(s){
+  s=esc(s);
+  s=s.replace(/&lt;(\/?)(sub|sup)&gt;/g,'<$1$2>');
+  s=s.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+  s=s.replace(/`([^`]+)`/g,'<code>$1</code>');
+  s=s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  return s;
+}
+function md(t){
+  const lines=(t||'').split('\n');let h='',i=0;
+  while(i<lines.length){
+    let ln=lines[i];
+    if(/^\s*\|.*\|\s*$/.test(ln)){
+      let rows=[];
+      while(i<lines.length&&/^\s*\|.*\|\s*$/.test(lines[i])){rows.push(lines[i]);i++}
+      const cells=r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
+      h+='<table>';
+      rows.forEach((r,ri)=>{
+        if(/^[\s|:-]+$/.test(r))return;
+        const tag=ri===0?'th':'td';
+        h+='<tr>'+cells(r).map(c=>`<${tag}>${inline(c)}</${tag}>`).join('')+'</tr>';
+      });
+      h+='</table>';continue;
+    }
+    if(/^#{1,6}\s/.test(ln)){const lv=Math.min(ln.match(/^#+/)[0].length+1,5);h+=`<h${lv}>${inline(ln.replace(/^#+\s/,''))}</h${lv}>`;i++;continue}
+    if(/^\s*---+\s*$/.test(ln)){h+='<hr>';i++;continue}
+    if(/^\s*>\s?/.test(ln)){let q=[];while(i<lines.length&&/^\s*>\s?/.test(lines[i])){q.push(lines[i].replace(/^\s*>\s?/,''));i++}h+=`<blockquote>${md(q.join('\n'))}</blockquote>`;continue}
+    if(/^\s*[-*]\s/.test(ln)){h+='<ul>';while(i<lines.length&&/^\s*[-*]\s/.test(lines[i])){h+=`<li>${inline(lines[i].replace(/^\s*[-*]\s/,''))}</li>`;i++}h+='</ul>';continue}
+    if(/^\s*\d+\.\s/.test(ln)){h+='<ol>';while(i<lines.length&&/^\s*\d+\.\s/.test(lines[i])){h+=`<li>${inline(lines[i].replace(/^\s*\d+\.\s/,''))}</li>`;i++}h+='</ol>';continue}
+    if(!ln.trim()){i++;continue}
+    let p=[ln];i++;
+    while(i<lines.length&&lines[i].trim()&&!/^(#{1,6}\s|\s*[-*]\s|\s*\d+\.\s|\s*>|\s*\||\s*---)/.test(lines[i])){p.push(lines[i]);i++}
+    h+=`<p>${p.map(inline).join('<br>')}</p>`;
+  }
+  return `<div class="md">${h}</div>`;
+}
+function stats(s){
+  let done=0,right=0;
+  s.questions.forEach(q=>{const d=store.done[key(s.id,q.n)];if(d){done++;if(d.ok)right++}});
+  return{done,right,total:s.questions.length,rate:done?Math.round(right/done*100):null};
+}
+function dday(){
+  const t=new Date();t.setHours(0,0,0,0);
+  const exam=new Date(2027,1,12), apply=new Date(2027,0,18);
+  const d=x=>Math.round((x-t)/864e5);
+  return `2027년 1회 필기 2/12~3/2 · 시험 시작까지 D-${d(exam)} · 원서접수 1/18~1/21 (D-${d(apply)})`;
+}
+let view='home';
+const VIEWS=[['home','홈'],['core','핵심정리'],['quiz','문제풀이'],['wrong','오답노트'],['cheat','치트시트']];
+function nav(){$('#nav').innerHTML=VIEWS.map(([v,l])=>`<button class="${view===v?'on':''}" onclick="go('${v}')">${l}</button>`).join('')}
+function go(v){view=v;nav();({home,core:coreHome,quiz:quizHome,wrong,cheat:cheatHome}[v])();scrollTo(0,0)}
+function home(){
+  $('#hsub').textContent=dday();
+  let h=`<div class="card"><div class="big">${dday().split('·')[1].trim()}</div><div class="meta">${dday()}</div></div>`;
+  DATA.subjects.forEach(s=>{const st=stats(s);
+    h+=`<div class="card subj" onclick="subject(${s.id})"><h2>${s.id}과목 ${s.name}</h2>
+    <div class="meta">문제 ${st.total}개 · 푼 문제 ${st.done}개 · 정답률 ${st.rate===null?'—':st.rate+'%'}</div>
+    <div class="bar"><i style="width:${st.total?st.done/st.total*100:0}%"></i></div></div>`});
+  app.innerHTML=h;
+}
+function subject(id){
+  const s=DATA.subjects[id-1],st=stats(s);
+  app.innerHTML=`<div class="card"><h2>${id}과목 ${s.name}</h2>
+  <div class="meta">문제 ${st.total}개 · 푼 문제 ${st.done}개 · 정답률 ${st.rate===null?'—':st.rate+'%'} · 핵심정리 ${s.core.length}절</div><br>
+  <button class="btn" onclick="coreToc(${id})">핵심정리 읽기</button>
+  <button class="btn" onclick="startQuiz([${id}],false)">문제 풀기</button>
+  <button class="btn ghost" onclick="startQuiz([${id}],true)">무작위</button>
+  <button class="btn ghost" onclick="cheat(${id})">치트시트</button></div>
+  <button class="btn ghost" onclick="go('home')">← 홈</button>`;
+}
+function coreHome(){
+  $('#hsub').textContent='핵심정리';
+  app.innerHTML=`<input type="search" id="q" placeholder="전체 검색 (예: 잡종강세)" oninput="search(this.value)"><div id="res" style="margin-top:12px">`+
+   DATA.subjects.map(s=>`<div class="card subj" onclick="coreToc(${s.id})"><h2>${s.id}과목 ${s.name}</h2><div class="meta">${s.core.length}절</div></div>`).join('')+'</div>';
+}
+function search(q){
+  q=q.trim();const box=$('#res');if(!q){coreHome();$('#q').focus();return}
+  let h='',cnt=0;
+  DATA.subjects.forEach(s=>s.core.forEach((sec,idx)=>{
+    if((sec.title+' '+sec.body).includes(q)&&cnt<60){cnt++;
+      h+=`<div class="card subj" onclick="coreRead(${s.id},${idx})"><div class="meta">${s.id}과목 ${s.name} · ${esc(sec.chapter)}</div><b>${esc(sec.title)}</b></div>`}
+  }));
+  box.innerHTML=h||'<div class="card">찾은 절이 없소.</div>';
+}
+function coreToc(id){
+  view='core';nav();const s=DATA.subjects[id-1];$('#hsub').textContent=id+'과목 '+s.name;
+  let h=`<button class="btn ghost" onclick="go('core')">← 과목</button><div class="card toc">`,last='';
+  s.core.forEach((sec,idx)=>{
+    if(sec.chapter!==last){h+=`<div class="ch">${esc(sec.chapter)}</div>`;last=sec.chapter}
+    if(sec.title!==sec.chapter)h+=`<a href="#" onclick="coreRead(${id},${idx});return false" style="padding-left:${(sec.level-2)*14+4}px">${esc(sec.title)}</a>`;
+  });
+  app.innerHTML=h+'</div>';
+}
+function coreRead(id,idx){
+  const s=DATA.subjects[id-1],sec=s.core[idx];
+  app.innerHTML=`<button class="btn ghost" onclick="coreToc(${id})">← 목차</button>
+  <div class="card"><div class="meta">${id}과목 ${s.name} · ${esc(sec.chapter)}</div><h2>${esc(sec.title)}</h2>${md(sec.body)}</div>
+  ${idx>0?`<button class="btn ghost" onclick="coreRead(${id},${idx-1})">← 이전 절</button>`:''}
+  ${idx<s.core.length-1?`<button class="btn" onclick="coreRead(${id},${idx+1})">다음 절 →</button>`:''}`;
+  scrollTo(0,0);
+}
+function quizHome(){
+  $('#hsub').textContent='문제풀이';
+  app.innerHTML=`<div class="card"><h2>전체 무작위</h2><div class="meta">703문항에서 섞어 냅니다.</div><br>
+  <button class="btn" onclick="startQuiz([1,2,3,4,5],true)">전체 무작위 시작</button></div>`+
+  DATA.subjects.map(s=>{const st=stats(s);return `<div class="card subj" onclick="startQuiz([${s.id}],false)"><h2>${s.id}과목 ${s.name}</h2><div class="meta">${st.total}문항 · 푼 문제 ${st.done} · 정답률 ${st.rate===null?'—':st.rate+'%'}</div></div>`}).join('');
+}
+let queue=[],qi=0,qright=0;
+function startQuiz(ids,shuffle,onlyWrong){
+  queue=[];
+  ids.forEach(id=>DATA.subjects[id-1].questions.forEach(q=>{
+    if(onlyWrong){const d=store.done[key(id,q.n)];if(!d||d.ok)return}
+    queue.push({sid:id,q});
+  }));
+  if(shuffle)queue.sort(()=>Math.random()-.5);
+  qi=0;qright=0;
+  if(!queue.length){app.innerHTML='<div class="card">풀 문제가 없소.</div>';return}
+  showQ();
+}
+function showQ(){
+  if(qi>=queue.length){
+    app.innerHTML=`<div class="card"><h2>끝났소</h2><div class="big">${qright} / ${queue.length}</div>
+    <div class="meta">정답률 ${Math.round(qright/queue.length*100)}%</div><br>
+    <button class="btn" onclick="go('wrong')">오답노트</button><button class="btn ghost" onclick="go('home')">홈</button></div>`;return;
+  }
+  const{sid,q}=queue[qi],s=DATA.subjects[sid-1];
+  let h=`<div class="meta">${qi+1} / ${queue.length} · ${sid}과목 ${s.name} ${q.n}번 · ${esc(q.chapter)} ${esc(q.section)}</div>
+  <div class="card"><span class="chip">${esc(q.kind)}</span><span class="chip">${esc(q.type)}</span>
+  <p class="qbody">${inline(q.body)}</p><div id="ans">`;
+  if(q.type==='객관식'&&q.choices.length===4){
+    h+=q.choices.map((c,i)=>`<button class="choice" onclick="pick(${i})">${CIRC[i]} ${inline(c)}</button>`).join('');
+  }else if(q.type==='OX'){
+    h+=`<button class="choice" onclick="pickOX('O')">O</button><button class="choice" onclick="pickOX('X')">X</button>`;
+  }else{
+    h+=`<button class="btn" onclick="reveal()">답 보기</button>`;
+  }
+  app.innerHTML=h+'</div><div id="exp"></div></div>';
+  scrollTo(0,0);
+}
+function finish(ok){
+  const{sid,q}=queue[qi];
+  store.done[key(sid,q.n)]={ok,t:Date.now()};save();if(ok)qright++;
+  $('#exp').innerHTML=`<div class="explain"><b>${ok?'맞았소':'틀렸소'}</b>${md(q.explain)}</div>
+  <br><button class="btn" onclick="qi++;showQ()">${qi+1>=queue.length?'결과 보기':'다음 문제 →'}</button>`;
+}
+function pick(i){
+  const{q}=queue[qi];
+  const right=CIRC.findIndex(c=>q.answer.startsWith(c));
+  document.querySelectorAll('.choice').forEach((b,j)=>{b.disabled=true;
+    if(j===right)b.classList.add('right');if(j===i&&i!==right)b.classList.add('wrong')});
+  finish(i===right);
+}
+function pickOX(v){
+  const{q}=queue[qi];const right=q.answer.trim().startsWith('O')?'O':'X';
+  document.querySelectorAll('.choice').forEach(b=>{b.disabled=true;
+    if(b.textContent===right)b.classList.add('right');if(b.textContent===v&&v!==right)b.classList.add('wrong')});
+  finish(v===right);
+}
+function reveal(){
+  const{q}=queue[qi];
+  $('#ans').innerHTML=`<div class="explain"><b>정답: ${inline(q.answer)}</b></div>
+  <button class="btn" onclick="selfGrade(true)">맞음</button>
+  <button class="btn ghost" onclick="selfGrade(false)">틀림</button>`;
+}
+function selfGrade(ok){$('#ans').innerHTML='';finish(ok)}
+function wrong(){
+  $('#hsub').textContent='오답노트';
+  let list=[];
+  DATA.subjects.forEach(s=>s.questions.forEach(q=>{const d=store.done[key(s.id,q.n)];if(d&&!d.ok)list.push({s,q})}));
+  app.innerHTML=`<div class="card"><h2>틀린 문제 ${list.length}개</h2>
+  ${list.length?`<button class="btn" onclick="startQuiz([1,2,3,4,5],true,true)">오답만 다시 풀기</button>`:''}</div>`+
+  list.map(({s,q})=>`<div class="card"><div class="meta">${s.id}과목 ${s.name} ${q.n}번 · ${esc(q.type)}</div><p class="qbody">${inline(q.body)}</p><div class="meta">정답: ${inline(q.answer)}</div></div>`).join('');
+}
+function cheatHome(){
+  $('#hsub').textContent='치트시트';
+  app.innerHTML=DATA.subjects.map(s=>`<div class="card subj" onclick="cheat(${s.id})"><h2>${s.id}과목 ${s.name}</h2></div>`).join('');
+}
+function cheat(id){
+  view='cheat';nav();const s=DATA.subjects[id-1];
+  app.innerHTML=`<button class="btn ghost" onclick="go('cheat')">← 과목</button><div class="card">${md(s.cheat)}</div>`;
+  scrollTo(0,0);
+}
+go('home');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

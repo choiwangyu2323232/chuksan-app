@@ -1,0 +1,19 @@
+{
+  "name": "축산기사 공부",
+  "short_name": "축산기사",
+  "description": "축산기사 필기 핵심정리·문제풀이·치트시트",
+  "lang": "ko",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#f6f4ee",
+  "theme_color": "#1d5c3f",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
