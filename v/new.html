@@ -347,7 +347,7 @@ body.look .next{bottom:0;padding-bottom:calc(16px + var(--safe));margin-bottom:-
 #sheet.ok{border-top-color:var(--accent)}#sheet.no{border-top-color:var(--wrong)}
 @keyframes up{from{transform:translateY(24px);opacity:0}}
 #sheet .scroll,#sheet .back2{overflow-y:auto;margin-top:12px;min-height:0;overscroll-behavior:contain}
-#sheet .al{margin:0 0 6px;font-weight:700}#sheet .al small,.shead small{display:inline-block;margin-right:8px;font-size:var(--f5);font-weight:400;color:var(--muted)}
+#sheet .al{margin:0 0 6px;font-size:16px;line-height:1.55;font-weight:700;color:var(--ink)}#sheet .al small,.shead small{display:inline-block;margin-right:8px;font-size:var(--f5);font-weight:400;color:var(--muted)}
 #sheet .md{font-size:16px;line-height:1.65}
 #sheet .btns{margin-top:16px;flex-wrap:nowrap}
 #sheet .see{flex:none}#sheet .ico{flex:none;width:58px;padding:0}
@@ -355,7 +355,7 @@ body.look .next{bottom:0;padding-bottom:calc(16px + var(--safe));margin-bottom:-
 .back2 p{margin:0 0 8px;font-size:var(--f3)}
 .back2 p+p{padding-top:8px;border-top:1px solid var(--line)}
 /* 카드 */
-.card{flex:1;display:flex;flex-direction:column;justify-content:center;border:1.5px solid var(--ink);border-radius:var(--r3);padding:24px 20px;margin:12px 0 0;min-height:260px;max-height:460px}
+.card{flex:1;display:flex;flex-direction:column;justify-content:center;border:1.5px solid var(--ink);border-radius:var(--r3);padding:24px 20px;margin:12px 0 0;min-height:260px}
 .ask{margin:0 0 12px;font-size:var(--f5);color:var(--accent-ink);font-weight:700}
 .term{margin:0;font-size:24px;font-weight:700;line-height:1.55;letter-spacing:-.02em}
 .cloze{font-size:18px;line-height:2;color:var(--ink)}
@@ -369,6 +369,14 @@ body.look .next{bottom:0;padding-bottom:calc(16px + var(--safe));margin-bottom:-
 .res .ring{width:148px;height:148px;margin-bottom:16px}.res .ring .n{font-size:38px}
 .dock .wrap{padding-bottom:calc(var(--tab) + 28px + var(--safe))}
 @media (prefers-reduced-motion:reduce){#sheet.on{animation:none}}
+.told .pa{display:none}
+.told .card{margin-bottom:0}
+.t .tchip{margin-left:8px;vertical-align:1px}
+.dock .wrap{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.dock main{flex:1;display:flex;flex-direction:column}
+.dock main>*{flex:none}.dock .next{margin-top:auto}
+.back+.bar2{margin-bottom:12px}
+#sheet .btns:first-child{margin-top:0}
 </style>
 </head>
 <body>
@@ -457,7 +465,7 @@ function clean(s){
   // 남은 찌꺼기
   s=s.replace(/\(\.[^()]{0,8}(?:은|는)\)/g,'').replace(/\(\s*※?\s*\)/g,'').replace(/\(\s*[,·:：\s]*\)/g,'').replace(/``/g,'');
   s=s.replace(/\(\s*[,·]\s*/g,'(').replace(/\s*[,·]\s*\)/g,')').replace(/\s*[—–]\s*\)/g,')').replace(/\(\s*[—–]\s*/g,'(');
-  s=s.replace(/\*\*\s*\*\*/g,'').replace(/(^|\s)\*\s*\*(?=\s|$)/g,'$1');
+  s=s.replace(/\*\*(\s*)\*\*/g,(m,x)=>x?' ':'').replace(/(^|\s)\*\s*\*(?=\s|$)/g,'$1');
   s=s.replace(/\s+([.,;!?)\]]|:(?!\s))/g,'$1').replace(/([(\[])\s+/g,'$1');
   s=s.replace(/ +\*\*(?=[:.,)]|$)/g,'**').replace(/\*\* +(?=[.,])/g,'**').replace(/\*\*\*(?=\()/g,'** *');
   s=s.replace(/ {2,}/g,' ').replace(/\s+·(?:\s+·)+\s+/g,' · ').replace(/^\s*[·,]\s*|\s*[·,]\s*$/g,'');
@@ -636,7 +644,7 @@ DATA.subjects.forEach(s=>{
   });
   let ch='';
   sheet(s).split('\n').forEach(l=>{
-    if(/^## /.test(l)){ch=clean(l.slice(3));return}
+    if(/^## /.test(l)){ch=clean(l.slice(3)).replace(/:\s*「.*$/,'');return}
     const m=l.match(CIR);if(!m)return;
     const c=clean(m[2]),h=hide(m[2].trim());
     if(!h||c.length<6)return;
@@ -871,6 +879,7 @@ function showSheet(still){
   }
   const el=$('#sheet');el.className=still?'on still':'on'+(a.self?'':a.ok?' ok':' no');if(still&&!a.self)el.className+=a.ok?' ok':' no';
   el.innerHTML=h;fitTables();
+  document.body.classList.toggle('told',!!a.self);
   $('.wrap').style.setProperty('--sheet',el.offsetHeight+'px');
 }
 const explainRest=q=>{const L=q.explain.split('\n');return md((/정답:/.test(L[0])?L.slice(1):L).join('\n'))};
