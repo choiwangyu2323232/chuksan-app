@@ -111,6 +111,7 @@ h2.sec small{font-size:var(--f5);color:var(--muted);font-weight:400;letter-spaci
   display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;
   transition:transform .12s,background-color .12s;
 }
+.btn.main{flex-grow:1.7;white-space:nowrap;padding:8px 10px}
 .btn.ghost{background:var(--bg);border-color:var(--edge);color:var(--ink)}
 .btn.soft{background:var(--accent-soft);color:var(--accent-ink)}
 .btn:disabled{background:var(--field);color:var(--muted);cursor:default}
@@ -166,7 +167,8 @@ mark{background:var(--accent-soft);color:var(--accent-ink);font-weight:700;borde
 
 /* 본문 읽기 */
 .kicker{font-size:var(--f5);font-weight:700;color:var(--accent-ink)}
-.rtitle{margin:4px 0 24px;font-size:24px;font-weight:700;line-height:1.4;letter-spacing:-.025em}
+article{margin-top:8px}
+.rtitle{margin:4px 0 24px;font-size:26px;font-weight:700;line-height:1.4;letter-spacing:-.025em}
 .rtitle .tchip{margin-left:8px}
 .md{font-size:var(--f3);line-height:1.7;color:var(--body)}
 .md>:first-child{margin-top:0}
@@ -227,7 +229,8 @@ mark{background:var(--accent-soft);color:var(--accent-ink);font-weight:700;borde
 
 /* 문제 */
 body.quiz header{margin-bottom:12px}
-body.quiz h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body.reading header{margin-bottom:8px}
+body.quiz h1,body.reading h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .qprog{height:6px;margin:0 0 24px;border-radius:3px}
 .qprog i{border-radius:3px}
 .qmeta{font-size:var(--f5);color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -393,7 +396,7 @@ function clean(s){
   s=s.replace(/\(\.[^()]{0,8}(?:은|는)\)/g,'').replace(/\(\s*※?\s*\)/g,'').replace(/\(\s*[,·:：\s]*\)/g,'').replace(/``/g,'');
   s=s.replace(/\(\s*[,·]\s*/g,'(').replace(/\s*[,·]\s*\)/g,')').replace(/\s*[—–]\s*\)/g,')').replace(/\(\s*[—–]\s*/g,'(');
   s=s.replace(/\*\*\s*\*\*/g,'').replace(/(^|\s)\*\s*\*(?=\s|$)/g,'$1');
-  s=s.replace(/\s+([.,;:!?)\]])/g,'$1').replace(/([(\[])\s+/g,'$1');
+  s=s.replace(/\s+([.,;!?)\]]|:(?!\s))/g,'$1').replace(/([(\[])\s+/g,'$1');
   s=s.replace(/ +\*\*(?=[:.,)]|$)/g,'**').replace(/\*\* +(?=[.,])/g,'**').replace(/\*\*\*(?=\()/g,'** *');
   s=s.replace(/ {2,}/g,' ').replace(/\s+·(?:\s+·)+\s+/g,' · ').replace(/^\s*[·,]\s*|\s*[·,]\s*$/g,'');
   // 문제은행을 만들 때의 메모(보류·병기)를 읽는 사람의 말로 바꾼다
@@ -463,7 +466,7 @@ function table(rows){
     const ts=R.map(r=>plain(r[c]||''));
     const word=Math.max(...ts.map(t=>Math.max(0,...t.split(/\s+/).map(w))));
     const full=Math.max(...ts.map(w));
-    return Math.round(Math.min(Math.max(word,Math.min(full,full>520?190:full>260?150:112)),220))+14;
+    return Math.round(Math.min(Math.max(word,Math.min(full,full>520?240:full>260?170:112)),240))+14;
   });
   return '<div class="tw"><div class="ts"><table>'+R.map((r,i)=>'<tr>'+[...Array(n)].map((_,c)=>
     i?`<td>${r[c]||''}</td>`:`<th scope="col" style="min-width:${min[c]}px">${r[c]||''}</th>`).join('')+'</tr>').join('')+'</table></div></div>';
@@ -544,7 +547,7 @@ function head(title,left,right){
   $('#topline').textContent=left||'';
   $('#topright').textContent=right||'';
 }
-function paint(h,cls){document.body.className=cls||'';app.innerHTML=h;fitTables()}
+function paint(h,cls){document.body.className=cls||'';app.innerHTML=h;nav();fitTables()}
 
 /* 이동: 안드로이드 뒤로가기로 앞 화면과 보던 자리로 돌아간다 */
 const SCREENS={home,subject,coreHome,coreToc,coreRead,quizHome,wrong,cheatHome,cheat,quiz:()=>{if(!queue.length)return quizHome();if(answered===qi)qi++;showQ()}};
@@ -556,11 +559,11 @@ function keep(){try{history.replaceState({...history.state,y:scrollY},'')}catch(
 function open_(name,args=[],replace){
   if(!replace)keep();
   try{history[replace?'replaceState':'pushState']({name,args},'')}catch(e){}
-  SCREENS[name](...args);nav();scrollTo(0,0);
+  SCREENS[name](...args);scrollTo(0,0);
 }
 addEventListener('popstate',e=>{
   const s=e.state;if(!s||!SCREENS[s.name])return;
-  SCREENS[s.name](...(s.args||[]));nav();scrollTo(0,s.y||0);
+  SCREENS[s.name](...(s.args||[]));scrollTo(0,s.y||0);
 });
 let view='home';
 const ICONS={
@@ -598,7 +601,7 @@ function home(){
     <div class="stats"><div><span>푼 문제</span><b>${done}<small> / ${TOTAL}</small></b></div>
       <div><span>정답률</span><b>${done?Math.round(right/done*100)+'%':'—'}</b></div>
       <div><span>오답</span><b>${bad}</b></div></div>
-    <div class="btns">${left?`<button class="btn" onclick="startToday()">오늘 ${left}문제 풀기</button>`:`<button class="btn" onclick="startQuiz([1,2,3,4,5],true)">전체 다시 풀기</button>`}
+    <div class="btns">${left?`<button class="btn main" onclick="startToday()">오늘 ${left}문제 풀기</button>`:`<button class="btn" onclick="startQuiz([1,2,3,4,5],true)">전체 다시 풀기</button>`}
       ${bad?`<button class="btn soft" onclick="go('wrong')">오답 복습</button>`:''}</div>
   </section>
   ${apply?`<p class="tip"><b>${apply[0]}</b><span>${apply[1]}</span></p>`:''}
@@ -648,32 +651,33 @@ function search(q){
     `<button class="row" onclick="open_('coreRead',[${x.s.id},${x.i}])"><span class="rn">${x.s.id}</span><span class="rb"><span class="t">${hl(x.t)}</span><span class="s">${snip(x)}</span></span>${CHEV}</button>`).join('')+'</div>'
     :empty(ic('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'),'찾은 절이 없소',`「${esc(q)}」 대신 더 짧은 낱말로 찾아 보세요.`);
 }
-const short=t=>(t.match(/^\d+(?:~\d+)?장/)||[t.replace(/ (?:모음|안내).*$/,'').replace('용어정리표','용어')])[0];
+const short=t=>(t.match(/^\d+(?:~\d+)?장/)||[t.replace(/ (?:모음|안내).*$/,'').replace('읽기 전에','처음')])[0];
 const jump=a=>`<nav class="jump" aria-label="장 바로가기">${a.map((t,i)=>`<button onclick="leap(${i})">${esc(short(t))}</button>`).join('')}</nav>`;
 function leap(i){
   const h=document.querySelectorAll('[data-ch]')[i];
   scrollTo({top:h.getBoundingClientRect().top+scrollY-$('.jump').offsetHeight,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
+const group=c=>/^(?:개요|용어정리표)$/.test(c.chapter)?'읽기 전에':clean(c.chapter);
 function coreToc(id){
   view='core';
-  const s=DATA.subjects[id-1],ch=[...new Set(s.toc.map(c=>c.chapter))].map(c=>clean(c));
+  const s=DATA.subjects[id-1],ch=[...new Set(s.toc.map(group))];
   head(s.name,id+'과목 핵심정리',s.secs.length+'절');
   let h='',last=null,n=0;
   s.toc.forEach(c=>{
-    if(c.chapter!==last){h+=`<h2 data-ch>${esc(clean(c.chapter)).replace(/^개요$/,'읽기 전에')}</h2>`;last=c.chapter}
+    if(group(c)!==last){last=group(c);h+=`<h2 data-ch>${esc(last)}</h2>`}
     if(isHead(c)){if(c.title!==c.chapter)h+=`<h3>${titleHtml(c.title)}</h3>`;return}
     const i=n++;
     h+=`<a href="#" onclick="open_('coreRead',[${id},${i}]);return false">${titleHtml(c.title===c.chapter&&/^\d+장/.test(c.title)?'이 장을 읽기 전에':c.title,true)}</a>`;
   });
-  paint(`<button class="back" onclick="go('core')">${BACK}과목</button>${jump(ch.map(c=>c==='개요'?'기호':c))}<div class="toc">${h}</div>`);
+  paint(`<button class="back" onclick="go('core')">${BACK}과목</button>${jump(ch)}<div class="toc">${h}</div>`);
 }
 function coreRead(id,i){
   view='core';
   const s=DATA.subjects[id-1],c=s.secs[i],prev=s.secs[i-1],next=s.secs[i+1];
   const nm=x=>esc(clean(x.title).replace(/^[\d.]+\s+/,''));
-  head(s.name,id+'과목 핵심정리',(i+1)+' / '+s.secs.length);
+  head(s.name+' 핵심정리',id+'과목 '+s.name,(i+1)+' / '+s.secs.length);
   paint(`<button class="back" onclick="toToc(${id})">${BACK}목차</button>
-  <article><div class="kicker">${esc(clean(c.chapter)).replace(/^개요$/,'읽기 전에')}</div>
+  <article><div class="kicker">${esc(group(c))}</div>
   <h2 class="rtitle">${titleHtml(c.title)}</h2>${md(c.body)}</article>
   <div class="pager">
     ${prev?`<button class="btn ghost" onclick="open_('coreRead',[${id},${i-1}],true)"><small>이전 절</small><span>${nm(prev)}</span></button>`:''}
@@ -691,7 +695,7 @@ function quizHome(){
 let queue=[],qi=0,qright=0,answered=null;
 function begin(q){
   queue=q;qi=0;qright=0;answered=null;
-  if(!queue.length){view='quiz';nav();head('문제풀이','','');paint(empty(OK,'풀 문제가 없소','모두 풀었습니다.',`<button class="btn" onclick="go('home')">홈으로</button>`));return}
+  if(!queue.length){view='quiz';head('문제풀이','','');paint(empty(OK,'풀 문제가 없소','모두 풀었습니다.',`<button class="btn" onclick="go('home')">홈으로</button>`));return}
   open_('quiz');
 }
 function pool(ids){return ids.flatMap(id=>DATA.subjects[id-1].questions.map(q=>({sid:id,q})))}
