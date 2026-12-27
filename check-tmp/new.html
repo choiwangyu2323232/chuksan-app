@@ -470,7 +470,7 @@ function table(rows){
   });
   // 조금만 넘치는 표는 낱말이 끊기지 않는 데까지 줄여 한 화면에 담는다
   const sum=a=>a.reduce((x,y)=>x+y,0),room=Math.min(innerWidth,560)-32,low=word.map((x,c)=>Math.min(min[c],Math.max(x,64)));
-  if(sum(min)>room&&sum(min)<=room*1.35&&sum(low)<=room){const k=(room-sum(low))/((sum(min)-sum(low))||1);min=min.map((m,c)=>Math.floor(low[c]+(m-low[c])*k))}
+  if(sum(min)>room&&sum(min)<=room*(n<4?2:1.35)&&sum(low)<=room){const k=(room-sum(low))/((sum(min)-sum(low))||1);min=min.map((m,c)=>Math.floor(low[c]+(m-low[c])*k))}
   return '<div class="tw"><div class="ts"><table>'+R.map((r,i)=>'<tr>'+[...Array(n)].map((_,c)=>
     i?`<td>${r[c]||''}</td>`:`<th scope="col" style="min-width:${min[c]}px">${r[c]||''}</th>`).join('')+'</tr>').join('')+'</table></div></div>';
 }
