@@ -1052,7 +1052,7 @@ function head(title,left,right){
 }
 // 화면이 막 바뀐 자리를 연달아 누른 것은 버린다. 「계속」을 두 번 누르면 다음 문제의 답까지 눌리던 것을 막는다
 let shown=0;
-addEventListener('click',e=>{if(e.timeStamp-shown<300&&!e.target.closest('.tabbar')){e.preventDefault();e.stopPropagation()}},true);
+addEventListener('click',e=>{if(e.timeStamp-shown<300){e.preventDefault();e.stopPropagation()}},true);
 // 화면이 바뀌면 제목으로 초점을 옮긴다. 화면을 읽어 주는 기능과 키보드가 새 화면의 처음에서 이어진다
 function aim(el){if(el){el.tabIndex=-1;el.focus({preventScroll:true})}}
 function paint(h,cls){
