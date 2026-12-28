@@ -430,6 +430,21 @@ let store={};
 try{store=JSON.parse(localStorage.getItem('chuksan'))||{}}catch(e){}
 if(!store.done)store.done={};
 const save=()=>{try{localStorage.setItem('chuksan',JSON.stringify(store))}catch(e){}};
+function pullDesk(text){
+  let inc;try{inc=JSON.parse(text)}catch(e){alert('기록을 읽지 못했습니다.');return}
+  if(!inc||typeof inc!=='object'||(!inc.done&&!inc.card)){alert('책상 기록 파일이 아닙니다.');return}
+  if(!store.done)store.done={};if(!store.card)store.card={};
+  const take=(map,add)=>{for(const k in (add||{})){const n=add[k],o=map[k];if(!n||typeof n!=='object')continue;if(!o||(n.t||0)>=(o.t||0))map[k]=Object.assign({},o,n)}};
+  take(store.done,inc.done);take(store.card,inc.card);
+  if(Array.isArray(inc.days))store.days=[...new Set([].concat(store.days||[],inc.days))];
+  save();alert('책상 기록을 가져왔습니다.');home();
+}
+function pushDesk(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(store)],{type:'application/json'}));
+  a.download='chuksan-phone.json';a.click();
+}
+
 const key=(sid,n)=>sid+'-'+n;
 const ic=(d,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const CHEV='<span class="chev">'+ic('<path d="m9 5 7 7-7 7"/>')+'</span>';
@@ -1153,6 +1168,7 @@ function home(){
   ${apply?`<p class="tip"><b>${apply[0]}</b><span>${apply[1]}</span></p>`:''}
   <h2 class="sec">진도</h2>${tallyTable(q.T,k.T)}
   <h2 class="sec">과목 <small>외움 / 전체</small></h2>${LEGEND}<div class="list">`+DATA.subjects.map(s=>row(s.id,s.name,meter('문제',tally(qids(s)))+meter('카드',tally(cids(s))),`open_('subject',[${s.id}])`)).join('')+`</div>
+  <h2 class="sec">책상</h2><div class="list"><button class="row" onclick="document.getElementById('deskfile').click()"><span class="rn">가져오기</span><span class="rb"><span class="t">책상 기록 가져오기</span><span class="s">데스크탑에서 받은 파일</span></span>${CHEV}</button><button class="row" onclick="pushDesk()"><span class="rn">내려받기</span><span class="rb"><span class="t">이 폰 기록 내려받기</span><span class="s">책상으로 옮길 파일</span></span>${CHEV}</button></div><input id="deskfile" type="file" accept="application/json,.json" hidden onchange="var f=this.files&&this.files[0];if(f){var r=new FileReader();r.onload=function(){pullDesk(String(r.result||''))};r.readAsText(f)}this.value=''">
   <div class="next"><div class="btns">${go_(false,pq,'문제',allQ,'')}${go_(true,pc,'카드',allC,' soft')}</div></div>`,'dock');
 }
 function subject(id){
