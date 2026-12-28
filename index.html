@@ -355,8 +355,10 @@ body.play .tabbar,body.look .tabbar{display:none}
 body.play header{display:none}
 body.play .wrap{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) 16px max(calc(20px + var(--safe)),calc(var(--sheet,0px) + 16px))}
 body.play main{flex:1;display:flex;flex-direction:column}
-body.look .wrap{padding-bottom:calc(16px + var(--safe))}
-body.look .next{bottom:0;padding-bottom:calc(16px + var(--safe));margin-bottom:-16px}
+body.look .wrap{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(16px + var(--safe))}
+body.look main{flex:1;display:flex;flex-direction:column}
+body.look article{flex:none}
+body.look .next{margin-top:auto;bottom:0;padding-bottom:calc(16px + var(--safe));margin-bottom:-16px}
 .ptop{display:flex;align-items:center;gap:8px;margin:0 0 20px -10px;min-height:48px}
 .px{width:48px;height:48px;flex:none;border:0;background:none;border-radius:var(--r1);display:grid;place-items:center;color:var(--muted)}
 .px .ic{width:24px;height:24px}
