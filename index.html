@@ -429,7 +429,41 @@ const CIRC=['①','②','③','④'];
 let store={};
 try{store=JSON.parse(localStorage.getItem('chuksan'))||{}}catch(e){}
 if(!store.done)store.done={};
-const save=()=>{try{localStorage.setItem('chuksan',JSON.stringify(store))}catch(e){}};
+const save=()=>{try{localStorage.setItem('chuksan',JSON.stringify(store))}catch(e){} scheduleLink()};
+let linkTimer=0, linking=false;
+function linkCfg(){try{return JSON.parse(localStorage.getItem('chuksan-link')||'null')}catch(e){return null}}
+function scheduleLink(){if(linking)return; clearTimeout(linkTimer); linkTimer=setTimeout(runLink,700)}
+function applyBook(book){
+  if(!book||typeof book!=='object')return;
+  if(!store.done)store.done={}; if(!store.card)store.card={};
+  const take=(map,add)=>{for(const k in (add||{})){const n=add[k]; if(!n||typeof n!=='object')continue; const o=map[k]; if(n.c){ if(!o||(n.t||0)>=(o.t||0))delete map[k]; continue } if(!o||(n.t||0)>=(o.t||0))map[k]=Object.assign({},o,n)}};
+  linking=true;
+  take(store.done,book.done); take(store.card,book.card);
+  if(Array.isArray(book.days))store.days=[...new Set([].concat(store.days||[],book.days))];
+  try{localStorage.setItem('chuksan',JSON.stringify(store))}catch(e){}
+  linking=false;
+}
+async function runLink(){
+  if(linking)return;
+  const cfg=linkCfg(); if(!cfg||!cfg.code||!cfg.url)return;
+  const url=String(cfg.url).replace(/\/$/,'')+'/api/sync';
+  try{
+    const res=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:String(cfg.code).trim(),book:{done:store.done||{},card:store.card||{},days:store.days||[],day:store.day||null,plan:store.plan||null}})});
+    if(!res.ok)return;
+    applyBook(await res.json());
+    if(typeof view!=='undefined'&&view==='home')home();
+  }catch(e){}
+}
+function askLink(){
+  const cur=linkCfg()||{};
+  const code=prompt('책상에서 만든 코드',cur.code||'');
+  if(!code)return;
+  const url=prompt('책상 주소. 공개한 사이트 주소를 그대로 붙여 넣으세요.',cur.url||'');
+  if(!url)return;
+  localStorage.setItem('chuksan-link',JSON.stringify({code:code.trim(),url:url.trim()}));
+  runLink().then(()=>{ if(view==='home')home() });
+}
+
 function pullDesk(text){
   let inc;try{inc=JSON.parse(text)}catch(e){alert('기록을 읽지 못했습니다.');return}
   if(!inc||typeof inc!=='object'||(!inc.done&&!inc.card)){alert('책상 기록 파일이 아닙니다.');return}
@@ -1168,7 +1202,7 @@ function home(){
   ${apply?`<p class="tip"><b>${apply[0]}</b><span>${apply[1]}</span></p>`:''}
   <h2 class="sec">진도</h2>${tallyTable(q.T,k.T)}
   <h2 class="sec">과목 <small>외움 / 전체</small></h2>${LEGEND}<div class="list">`+DATA.subjects.map(s=>row(s.id,s.name,meter('문제',tally(qids(s)))+meter('카드',tally(cids(s))),`open_('subject',[${s.id}])`)).join('')+`</div>
-  <h2 class="sec">책상</h2><div class="list"><button class="row" onclick="document.getElementById('deskfile').click()"><span class="rn">가져오기</span><span class="rb"><span class="t">책상 기록 가져오기</span><span class="s">데스크탑에서 받은 파일</span></span>${CHEV}</button><button class="row" onclick="pushDesk()"><span class="rn">내려받기</span><span class="rb"><span class="t">이 폰 기록 내려받기</span><span class="s">책상으로 옮길 파일</span></span>${CHEV}</button></div><input id="deskfile" type="file" accept="application/json,.json" hidden onchange="var f=this.files&&this.files[0];if(f){var r=new FileReader();r.onload=function(){pullDesk(String(r.result||''))};r.readAsText(f)}this.value=''">
+  <h2 class="sec">책상</h2><div class="list"><button class="row" onclick="askLink()"><span class="rn">자동</span><span class="rb"><span class="t">${linkCfg()?'책상이랑 맞춰 두는 중':'책상이랑 자동으로 맞추기'}</span><span class="s">${linkCfg()?linkCfg().code:'코드와 책상 주소를 한 번만 넣습니다'}</span></span>${CHEV}</button><button class="row" onclick="document.getElementById('deskfile').click()"><span class="rn">가져오기</span><span class="rb"><span class="t">파일로 가져오기</span><span class="s">예비용</span></span>${CHEV}</button><button class="row" onclick="pushDesk()"><span class="rn">내려받기</span><span class="rb"><span class="t">파일로 보내기</span><span class="s">예비용</span></span>${CHEV}</button></div><input id="deskfile" type="file" accept="application/json,.json" hidden onchange="var f=this.files&&this.files[0];if(f){var r=new FileReader();r.onload=function(){pullDesk(String(r.result||''))};r.readAsText(f)}this.value=''">
   <div class="next"><div class="btns">${go_(false,pq,'문제',allQ,'')}${go_(true,pc,'카드',allC,' soft')}</div></div>`,'dock');
 }
 function subject(id){
@@ -1422,7 +1456,7 @@ function cheat(id){
   <p class="legend" style="margin-top:16px">${['★n 교수 강조','⚠️ 뒤집으면 틀림','✕ 아님·출제 제외'].map(x=>`<span>${inline(x)}</span>`).join('')}</p>
   <article class="cheat">${md(sheet(s)).replace(/<h3>/g,'<h3 data-ch>')}</article>`);
 }
-open_('home',[],true);
+open_('home',[],true); runLink();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>
