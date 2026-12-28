@@ -6,6 +6,7 @@
 <title>축산기사 공부</title>
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="only light">
+<link rel="preload" href="fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -21,7 +22,7 @@
   --bg:#ffffff;--field:#f4f4f6;--press:#ececf0;
   --ink:#16161a;--body:#2b2b32;--muted:#5d5d68;
   --line:#e3e3e8;--edge:#c9c9d1;--track:#e6e6eb;
-  --accent:#17804a;--accent-ink:#11703c;--accent-soft:#e6f4ec;--on-accent:#ffffff;
+  --accent:#17804a;--accent-ink:#11703c;--accent-soft:#e6f4ec;--learn:#9fd3b6;--on-accent:#ffffff;
   --wrong:#c81e2c;--wrong-soft:#fdecee;
   --f1:28px;--f2:20px;--f3:17px;--f4:15px;--f5:13px;
   --r1:12px;--r2:16px;--r3:24px;
@@ -30,7 +31,7 @@
   color-scheme:only light;
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-padding-top:72px}
+html{-webkit-text-size-adjust:100%;scroll-padding:72px 0 calc(var(--tab) + 104px + var(--safe))}
 body{
   margin:0;background:var(--bg);color:var(--ink);
   font-family:var(--font);font-size:var(--f3);line-height:1.5;letter-spacing:-.01em;
@@ -40,7 +41,7 @@ body{
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--accent-ink);outline-offset:2px}
-h1:focus{outline:0}
+[tabindex="-1"]:focus{outline:0}
 h1,h2,h3,h4,h5,.t,.tip{text-wrap:balance}
 p,li,.ct,.ibody,.qbody{text-wrap:pretty}
 svg{flex:none}
@@ -56,6 +57,7 @@ header{margin-bottom:20px}
 h1{margin:4px 0 0;font-weight:800;font-size:var(--f1);line-height:1.3;letter-spacing:-.025em}
 main{display:block}
 h2.sec{margin:32px 0 4px;font-size:var(--f2);font-weight:700;line-height:1.4;letter-spacing:-.02em;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+main>h2.sec:first-child{margin-top:12px}
 h2.sec small{font-size:var(--f5);color:var(--muted);font-weight:400;letter-spacing:0}
 .cap{margin:0;font-size:var(--f5);color:var(--muted)}
 
@@ -69,24 +71,17 @@ h2.sec small{font-size:var(--f5);color:var(--muted);font-weight:400;letter-spaci
 .ring-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .ring-in .n{font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.03em}
 .ring-in .n span{font-size:var(--f4);font-weight:700;color:var(--muted);letter-spacing:0}
-.ring-in small{font-size:12px;color:var(--muted);margin-top:2px}
+.ring-in small{font-size:var(--f5);color:var(--muted);margin-top:2px}
 .dd{min-width:0}
 .dd .k{font-size:var(--f5);color:var(--muted)}
 .dd .v{font-size:40px;font-weight:800;line-height:1.15;letter-spacing:-.04em}
 .dd .s{font-size:var(--f5);color:var(--muted);margin-top:2px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:20px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.stats div{padding:12px 0 12px 14px;border-left:1px solid var(--line)}
-.stats div:first-child{padding-left:0;border-left:0}
-.stats span{display:block;font-size:var(--f5);color:var(--muted)}
-.stats b{display:block;font-size:var(--f2);font-weight:700;line-height:1.35;letter-spacing:-.02em;white-space:nowrap}
-.stats b small{font-size:var(--f5);font-weight:400;color:var(--muted);letter-spacing:0}
 .tip{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:14px 16px;border-radius:var(--r2);background:var(--field);font-size:var(--f4)}
 .tip b{font-weight:700}
 .tip span{margin-left:auto;color:var(--muted);font-size:var(--f5);white-space:nowrap}
 .tip.redo{padding:4px 4px 4px 16px;gap:4px;min-height:52px}
 .tip.redo b{margin-right:auto}
 .redo button{flex:none;min-height:44px;padding:0 12px;border:0;border-radius:var(--r1);background:none;font-size:var(--f4);font-weight:700;color:var(--accent-ink);white-space:nowrap}
-.redo button:active{background:var(--press)}
 /* 홈: 문제와 카드의 진도를 한 줄씩 */
 .tally{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:20px;border-top:1px solid var(--line)}
 .tally th,.tally td{padding:0 0 0 14px;text-align:left}
@@ -132,8 +127,14 @@ h2.sec small{font-size:var(--f5);color:var(--muted);font-weight:400;letter-spaci
   margin:-6px 0 8px -8px;border:0;background:none;border-radius:var(--r1);padding:0 12px 0 6px;min-height:48px;
   font-size:var(--f4);font-weight:700;color:var(--muted);display:inline-flex;align-items:center;gap:4px;
 }
+@media (hover:hover) and (pointer:fine){
+  .btn:hover:where(:not(:disabled)){background:var(--accent-ink)}
+  .btn.ghost:hover,.row:hover:where(:not(:disabled)),.back:hover,.toc button:hover,.jump button:hover,summary:hover,.redo button:hover,.px:hover,.choice:hover:where(:not(:disabled)){background:var(--field)}
+  .btn.soft:hover{background:var(--accent-soft);border-color:var(--accent)}
+  .tabbar button:hover:where(:not(.on)) span{background:var(--field)}
+}
 .btn:active:not(:disabled),.choice:active:not(:disabled){transform:scale(.98)}
-.btn.ghost:active,.row:active,.back:active,.toc a:active,.jump button:active,summary:active{background:var(--press)}
+.btn.ghost:active,.row:active,.back:active,.toc button:active,.jump button:active,summary:active,.redo button:active,.px:active{background:var(--press)}
 .btn:not(.ghost):not(.soft):active:not(:disabled){background:var(--accent-ink)}
 
 /* 빈 화면 */
@@ -142,15 +143,21 @@ h2.sec small{font-size:var(--f5);color:var(--muted);font-weight:400;letter-spaci
 .empty .o .ic{width:32px;height:32px}
 .empty p{margin:4px 0 24px;font-size:var(--f4);color:var(--muted)}
 .empty .btn{flex:none;min-width:200px}
+.wait{animation:late 0s .8s both}
+@keyframes late{from{visibility:hidden}}
 
 /* 검색 */
 .sbox{position:relative}
 .sbox .ic{position:absolute;left:16px;top:17px;color:var(--muted);pointer-events:none}
 .search{
   width:100%;height:54px;padding:0 16px 0 46px;border:1.5px solid transparent;border-radius:var(--r2);
-  background:var(--field);font-size:var(--f3);outline:none;-webkit-appearance:none;appearance:none;
+  background:var(--field);font-size:var(--f3);-webkit-appearance:none;appearance:none;
 }
-.search:focus{border-color:var(--accent);background:var(--bg)}
+.search:focus{border-color:var(--accent);background:var(--bg);outline:1.5px solid var(--accent);outline-offset:0}
+.search::-webkit-search-cancel-button{
+  -webkit-appearance:none;appearance:none;width:40px;height:40px;margin:0 -10px 0 4px;cursor:pointer;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235d5d68' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m7 7 10 10M17 7 7 17'/%3E%3C/svg%3E") center/20px no-repeat;
+}
 .search::placeholder{color:var(--muted);opacity:1}
 #res{margin-top:16px}
 #res .cap{margin-bottom:12px}
@@ -171,12 +178,13 @@ mark{background:var(--accent-soft);color:var(--accent-ink);font-weight:700;borde
 .toc h2{margin:0;padding:28px 0 8px;font-size:var(--f2);font-weight:700;line-height:1.4;letter-spacing:-.02em;border-bottom:1.5px solid var(--ink)}
 .toc h2:first-child{padding-top:12px}
 .toc h3{margin:0;padding:20px 0 6px;font-size:var(--f5);font-weight:700;color:var(--accent-ink)}
-.toc a{
+.toc button{
+  width:100%;border:0;background:none;text-align:left;
   display:flex;align-items:baseline;gap:12px;min-height:48px;padding:12px 0;border-bottom:1px solid var(--line);
-  color:var(--ink);text-decoration:none;font-size:var(--f3);line-height:1.45;
+  font-size:var(--f3);line-height:1.45;transition:background-color .12s;
 }
 .no{flex:none;min-width:44px;font-size:var(--f5);color:var(--muted)}
-.tchip{flex:none;align-self:center;margin-left:auto;background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700;letter-spacing:0;vertical-align:4px;white-space:nowrap}
+.tchip{flex:none;align-self:center;margin-left:auto;background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:2px 8px;font-size:var(--f5);font-weight:700;letter-spacing:0;vertical-align:4px;white-space:nowrap}
 
 /* 본문 읽기 */
 .kicker{font-size:var(--f5);font-weight:700;color:var(--accent-ink)}
@@ -241,9 +249,8 @@ article{margin-top:8px}
 .ibody{flex:1;min-width:0}
 
 /* 문제 */
-body.quiz header{margin-bottom:12px}
 body.reading header{margin-bottom:8px}
-body.quiz h1,body.reading h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body.reading h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .qprog{height:6px;margin:0 0 24px;border-radius:3px}
 .qprog i{border-radius:3px}
 .qmeta{font-size:var(--f5);color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -278,17 +285,11 @@ body.quiz h1,body.reading h1{position:absolute;width:1px;height:1px;overflow:hid
 .ansbox{border-radius:var(--r2);background:var(--field);padding:16px;margin-bottom:16px;font-size:var(--f3);line-height:1.6}
 .ansbox small{display:block;font-size:var(--f5);color:var(--muted)}
 .ansbox b,.ansbox .a{font-weight:700}
-#exp{margin-top:24px;scroll-margin:16px 0 calc(var(--tab) + 32px + var(--safe))}
-#exp:empty{display:none}
 .verdict{display:flex;align-items:center;gap:10px;font-size:var(--f2);font-weight:700;letter-spacing:-.02em}
 .verdict .o{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff}
 .verdict .o .ic{stroke-width:3}
 .verdict.ok{color:var(--accent-ink)}.verdict.ok .o{background:var(--accent)}
 .verdict.no{color:var(--wrong)}.verdict.no .o{background:var(--wrong)}
-.explain{margin-top:12px}
-.explain .md{font-size:var(--f3)}
-.explain .al{margin:0 0 8px;font-weight:700;color:var(--ink)}
-.explain .al small{margin-right:8px;font-size:var(--f5);font-weight:400;color:var(--muted)}
 .next{position:sticky;bottom:calc(var(--tab) + 14px + var(--safe));z-index:4;margin:24px -16px 0;padding:16px 16px 12px;background:linear-gradient(rgba(255,255,255,0),#fff 14px)}
 .res{display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 0}
 .res .ring{width:168px;height:168px;margin-bottom:20px}
@@ -300,19 +301,20 @@ details{border-bottom:1px solid var(--line)}
 summary{display:flex;align-items:flex-start;gap:12px;padding:16px 0;min-height:56px;cursor:pointer;list-style:none;transition:background-color .12s}
 summary::-webkit-details-marker{display:none}
 summary .rb{font-size:var(--f3);line-height:1.55}
-summary .chev{margin-top:4px;transition:transform .15s}
-details[open] summary .chev{transform:rotate(90deg)}
+/* 펼치는 줄은 아래로, 다른 화면으로 가는 줄은 옆으로 */
+summary .chev{margin-top:4px;transform:rotate(90deg);transition:transform .15s}
+details[open] summary .chev{transform:rotate(-90deg)}
 .wans{padding:0 0 20px}
 
 /* 하단 탭바: 떠 있는 막대 */
 .tabbar{
   position:fixed;left:16px;right:16px;bottom:calc(14px + var(--safe));z-index:11;
-  max-width:528px;margin:0 auto;height:var(--tab);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  max-width:528px;margin:0 auto;height:var(--tab);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
   background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:0 6px;box-shadow:0 8px 24px rgba(22,22,31,.14);
 }
 .tabbar button{
   border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  font-size:12px;line-height:1.4;color:var(--muted);white-space:nowrap;
+  font-size:var(--f5);line-height:1.4;color:var(--muted);white-space:nowrap;
 }
 .tabbar span{display:grid;place-items:center;width:48px;height:28px;border-radius:14px;transition:background-color .15s}
 .tabbar .ic{width:22px;height:22px}
@@ -322,16 +324,14 @@ details[open] summary .chev{transform:rotate(90deg)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
 /* ── 외우기 판 ── */
-.tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
 .btn small{font-size:var(--f5);font-weight:500;opacity:.92}
 .btn.two{flex-direction:column;gap:0;min-height:60px;padding:8px 6px}
 .btn.two small{white-space:nowrap}
 .ring .n span{white-space:nowrap}
 .bar2{display:flex;height:6px;border-radius:3px;gap:0}
-.bar2 i{border-radius:0}.bar2 i.l{background:#9fd3b6}
+.bar2 i{border-radius:0}.bar2 i.l{background:var(--learn)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--track);margin-right:6px;vertical-align:-.02em}
-.dot.k{background:var(--accent)}.dot.l{background:#9fd3b6}
-.hero .stats{margin-bottom:0;border-bottom:0}.hero .stats div{padding-bottom:0}
+.dot.k{background:var(--accent)}.dot.l{background:var(--learn)}
 .rb .bar2{margin-top:8px}
 /* 문제·카드 진도를 한 줄씩: 이름, 막대, 외움 / 전체 */
 .meter{display:grid;grid-template-columns:auto minmax(0,1fr) 62px;align-items:center;gap:10px;margin-top:4px;font-size:var(--f5);line-height:1.5;color:var(--muted)}
@@ -344,7 +344,7 @@ h2.sec+.tally tbody tr:last-child>*{padding-bottom:12px}
 .sdays{margin:-16px 0 16px}
 .mts .meter{font-size:var(--f4);grid-template-columns:auto minmax(0,1fr) 74px}
 .mts .meter b{color:var(--ink)}
-.mts+.tally{border-bottom:1px solid var(--line);margin:16px 0 20px}
+.mts+.tally{margin-top:16px}
 .mts+.tally tbody tr:last-child>*{padding-bottom:12px}
 .many{font-weight:700;color:var(--wrong)}
 .row:disabled{color:inherit;cursor:default}
@@ -395,7 +395,8 @@ body.look .next{bottom:0;padding-bottom:calc(16px + var(--safe));margin-bottom:-
 .wans .see2{margin-top:16px;width:100%}
 .res{padding:8px 0}.res .t{font-size:var(--f2)}.res .cap{margin-top:4px}
 .res .ring{width:148px;height:148px;margin-bottom:16px}.res .ring .n{font-size:38px}
-.dock .wrap{padding-bottom:calc(var(--tab) + 28px + var(--safe))}
+.dock .wrap{padding-bottom:calc(var(--tab) + 14px + var(--safe))}
+.dock .next::after{content:"";position:absolute;left:0;right:0;top:100%;height:calc(var(--tab) + 14px + var(--safe));background:var(--bg)}
 @media (prefers-reduced-motion:reduce){#sheet.on{animation:none}}
 .told .pa{display:none}
 .told .card{margin-bottom:0}
@@ -413,12 +414,14 @@ body.look .next{bottom:0;padding-bottom:calc(16px + var(--safe));margin-bottom:-
     <div class="topline"><span id="topline"></span><b id="topright"></b></div>
     <h1 id="htitle">축산기사 공부</h1>
   </header>
-  <main id="app"></main>
+  <main id="app"><p class="cap wait">불러오는 중…</p></main>
 </div>
 <nav class="tabbar" id="nav" aria-label="화면"></nav>
 <script src="data.js"></script>
 <script>
 const $=s=>document.querySelector(s), app=$('#app');
+// 자료를 못 받으면 빈 화면 대신 까닭과 할 일을 보인다
+if(typeof DATA==='undefined')app.innerHTML='<div class="empty"><div class="t">내용을 불러오지 못했습니다</div><p>인터넷 연결을 확인하고 다시 열어 보세요.</p><button class="btn" onclick="location.reload()">다시 열기</button></div>';
 const CIRC=['①','②','③','④'];
 let store={};
 try{store=JSON.parse(localStorage.getItem('chuksan'))||{}}catch(e){}
@@ -1037,8 +1040,6 @@ function tally(ids){
   return{known,learning,bad,fresh:ids.length-known-learning,total:ids.length};
 }
 const bar2=t=>`<span class="bar bar2"><i style="width:${t.known/t.total*100}%"></i><i class="l" style="width:${t.learning/t.total*100}%"></i></span>`;
-const rate=st=>st.rate===null?'—':st.rate+'%';
-const pct=st=>st.total?st.done/st.total*100:0;
 const bar=(p,c='')=>`<span class="bar ${c}"><i style="width:${p}%"></i></span>`;
 const dtxt=n=>n>0?'D-'+n:n===0?'D-DAY':'D+'+(-n);
 function head(title,left,right){
@@ -1046,7 +1047,15 @@ function head(title,left,right){
   $('#topline').textContent=left||'';
   $('#topright').textContent=right||'';
 }
-function paint(h,cls){document.body.className=cls||'';app.innerHTML=h;nav();fitTables()}
+// 화면이 막 바뀐 자리를 연달아 누른 것은 버린다. 「계속」을 두 번 누르면 다음 문제의 답까지 눌리던 것을 막는다
+let shown=0;
+addEventListener('click',e=>{if(e.timeStamp-shown<300&&!e.target.closest('.tabbar')){e.preventDefault();e.stopPropagation()}},true);
+// 화면이 바뀌면 제목으로 초점을 옮긴다. 화면을 읽어 주는 기능과 키보드가 새 화면의 처음에서 이어진다
+function aim(el){if(el){el.tabIndex=-1;el.focus({preventScroll:true})}}
+function paint(h,cls){
+  document.body.className=cls||'';app.innerHTML=h;nav();fitTables();
+  aim($(cls==='play'?'.qbody,.card':'#htitle'));shown=performance.now();
+}
 
 
 /* 이동: 안드로이드 뒤로가기로 앞 화면과 보던 자리로 돌아간다 */
@@ -1172,13 +1181,6 @@ function bodyHtml(q){
   return `<h2 class="qbody">${inline(L[0])}</h2>${rest?`<div class="qmore">${md(rest)}</div>`:''}`;
 }
 
-function explainHtml(q){
-  // 첫 줄 「정답:」은 따로 세우고 풀이는 그 아래에 둔다
-  const L=q.explain.split('\n'),m=L[0].match(/^\s*(.*?)정답:\s*(.*)$/);
-  if(!m)return `<div class="explain">${md(q.explain)}</div>`;
-  return `<div class="explain"><p class="al"><small>정답</small>${inline(m[1].trim()+' '+m[2])}</p>${md(L.slice(1).join('\n'))}</div>`;
-}
-
 function mark(b,right,mine){
   b.disabled=true;
   b.classList.add(right?'right':mine?'wrong':'dim');
@@ -1254,6 +1256,8 @@ function showSheet(still){
   el.innerHTML=h;fitTables();
   document.body.classList.toggle('told',!!a.self);
   $('.wrap').style.setProperty('--sheet',el.offsetHeight+'px');
+  if(!still)aim(el);
+  shown=performance.now();
 }
 const explainRest=q=>{const L=q.explain.split('\n');return md((/정답:/.test(L[0])?L.slice(1):L).join('\n'))};
 let last=null;
@@ -1300,7 +1304,7 @@ function find(q=''){
   view='find';
   head('찾기','핵심정리에서',DATA.subjects.reduce((n,s)=>n+s.secs.length,0)+'절');
   paint(`<div class="sbox">${ic(ICONS.find)}
-    <input type="search" class="search" id="q" enterkeyhint="search" autocomplete="off" aria-label="핵심정리 검색" placeholder="낱말로 찾기 (예: 잡종강세)" value="${esc(q).replace(/"/g,'&quot;')}" oninput="search(this.value)"></div><div id="res"></div>`);
+    <input type="search" class="search" id="q" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="핵심정리 검색" placeholder="낱말로 찾기 (예: 잡종강세)" value="${esc(q).replace(/"/g,'&quot;')}" oninput="search(this.value)"></div><div id="res"></div>`);
   search(q);
 }
 function findHome(){
@@ -1325,7 +1329,7 @@ function search(q){
   if(!q){box.innerHTML=findHome();return}
   const lo=q.toLowerCase(),hit=index().filter(x=>x.k.includes(lo)).sort((a,b)=>b.t.toLowerCase().includes(lo)-a.t.toLowerCase().includes(lo));
   const hl=t=>{const i=t.toLowerCase().indexOf(lo);return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
-  const snip=x=>{const i=x.b.toLowerCase().indexOf(lo);if(i<0)return x.s.name;const a=Math.max(0,i-16);return(a?'…':'')+hl(x.b.slice(a,i+q.length+44))+'…'};
+  const snip=x=>{const i=x.b.toLowerCase().indexOf(lo);if(i<0)return x.s.name;const a=Math.max(0,i-16);return(a?'…':'')+hl(a?x.b.slice(a,i+q.length+44).replace(/^[\s·/,.;:)\]—–-]+/,''):x.b.slice(0,i+q.length+44))+'…'};
   box.innerHTML=hit.length?`<p class="cap">${hit.length}곳에서 찾음${hit.length>60?' · 앞의 60곳만 보임':''}</p><div class="list">`+hit.slice(0,60).map(x=>
     `<button class="row" onclick="open_('coreRead',[${x.s.id},${x.i}])"><span class="rn">${x.s.id}</span><span class="rb"><span class="t">${hl(x.t)}</span><span class="s">${snip(x)}</span></span>${CHEV}</button>`).join('')+'</div>'
     :empty(ic('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'),'찾은 절이 없습니다',`「${esc(q)}」 대신 더 짧은 낱말로 찾아 보세요.`);
@@ -1346,7 +1350,7 @@ function coreToc(id){
     if(group(c)!==last){last=group(c);h+=`<h2 data-ch>${esc(last)}</h2>`}
     if(isHead(c)){if(c.title!==c.chapter)h+=`<h3>${titleHtml(c.title)}</h3>`;return}
     const i=n++;
-    h+=`<a href="#" onclick="open_('coreRead',[${id},${i}]);return false">${titleHtml(c.title===c.chapter&&/^\d+장/.test(c.title)?'이 장을 읽기 전에':c.title,true)}</a>`;
+    h+=`<button onclick="open_('coreRead',[${id},${i}])">${titleHtml(c.title===c.chapter&&/^\d+장/.test(c.title)?'이 장을 읽기 전에':c.title,true)}</button>`;
   });
   paint(`<button class="back" onclick="go('find')">${BACK}과목</button>${jump(ch)}<div class="toc">${h}</div>`);
 }
