@@ -1269,7 +1269,7 @@ function fin(){
   if(!last)return home();
   view='home';
   const{n,right,miss,card}=last,t=todaySets(),q=today('q'),k=today('c'),full=q.n+k.n>0&&!(q.left+k.left),u=card?'장':'문제';
-  head(full?'오늘 몫을 다 했습니다':'한 판 끝',`오늘 ${t}판째`,'');
+  head(full?'오늘 몫을 다 했습니다':'한 판 끝',t?`오늘 ${t}판째`:'','');
   paint(`<div class="res">${goalRing(q,k)}<div class="t">${n}${u} 중 ${right}${u} ${card?'앎':'맞힘'}</div>
     <p class="cap">${miss.length?`틀린 ${miss.length}${card?'장은':'문제는'} 내일부터 다시 나옵니다.`:'모두 며칠 뒤에 다시 물어봅니다.'}</p></div>
   ${miss.length?`<h2 class="sec">다시 볼 것</h2><div class="list">`+miss.map(id=>{const s=lookup(id),x=ITEMS[id];
