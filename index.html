@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>축산기사 필기 책상</title>
+<title>축산기사 공부</title>
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="only light">
 <link rel="preload" href="fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
@@ -19,7 +19,7 @@
   font-weight:45 920;font-display:swap;
 }
 :root{
-  --bg:#f6f4ef;--field:#fff;--press:#efeae2;
+  --bg:#ffffff;--field:#f4f4f6;--press:#ececf0;
   --ink:#16161a;--body:#2b2b32;--muted:#5d5d68;
   --line:#e3e3e8;--edge:#c9c9d1;--track:#e6e6eb;
   --accent:#17804a;--accent-ink:#11703c;--accent-soft:#e6f4ec;--learn:#9fd3b6;--on-accent:#ffffff;
@@ -438,7 +438,7 @@ body.look .next{margin-top:auto;bottom:0;padding-bottom:calc(16px + var(--safe))
 <div class="wrap">
   <header>
     <div class="topline"><span id="topline"></span><b id="topright"></b></div>
-    <h1 id="htitle">축산기사 필기 책상</h1>
+    <h1 id="htitle">축산기사 공부</h1>
   </header>
   <main id="app"><p class="cap wait">불러오는 중…</p></main>
 </div>
@@ -1211,20 +1211,36 @@ const tallyTable=(T,C)=>{
 function home(){
   view='home';
   const until=t=>gap(t,day0()),d=until(EXAM.day),a=until(EXAM.apply),z=until(EXAM.applyEnd),now=new Date();
-  head('축산기사 필기 책상',EXAM.name,`${now.getMonth()+1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일`);
   const q=today('q'),k=today('c'),pq=paused(false),pc=paused(true);
   const go_=(k,p,name,ids,cls)=>{
     if(p)return `<button class="btn two${cls}" onclick="resume(${k})">${name} 이어서<small>${p.pos+1} / ${p.q.length}</small></button>`;
     const n=compose(ids());
     return `<button class="btn two${cls}" onclick="start(${k?'allC()':'allQ()'})">${name} 한 판<small>${[n.review&&'복습 '+n.review,n.fresh&&`새 ${name} `+n.fresh].filter(Boolean).join(' · ')}</small></button>`;
   };
-  const board=DATA.subjects.map(s=>{
-    const heads=[...new Set(s.toc.map(group))].slice(0,6);
-    return `<section class="paper"><button class="paper-h" onclick="open_('coreToc',[${s.id}])"><b>${s.id}. ${esc(s.name)}</b><small>정리 ${s.secs.length}절 · 문제 ${s.questions.length}</small></button><div class="chips">${heads.map(h=>`<button onclick="open_('coreToc',[${s.id}])">${esc(h)}</button>`).join('')}</div></section>`;
-  }).join('');
-  paint(`<p class="cap">시험까지 ${dtxt(d)} · ${EXAM.when}</p><div class="board">${board}</div>
+  const when=`${now.getMonth()+1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일`;
+  if(matchMedia('(min-width:900px)').matches){
+    head('축산기사 필기 책상',EXAM.name,when);
+    const board=DATA.subjects.map(s=>{
+      const heads=[...new Set(s.toc.map(group))].slice(0,6);
+      return `<section class="paper"><button class="paper-h" onclick="open_('coreToc',[${s.id}])"><b>${s.id}. ${esc(s.name)}</b><small>정리 ${s.secs.length}절 · 문제 ${s.questions.length}</small></button><div class="chips">${heads.map(h=>`<button onclick="open_('coreToc',[${s.id}])">${esc(h)}</button>`).join('')}</div></section>`;
+    }).join('');
+    paint(`<p class="cap">시험까지 ${dtxt(d)} · ${EXAM.when}</p><div class="board">${board}</div>
+    <div class="next"><div class="btns">${go_(false,pq,'문제',allQ,'')}${go_(true,pc,'카드',allC,' soft')}</div></div>`,'dock');
+    return;
+  }
+  head('축산기사 외우기',EXAM.name,when);
+  const apply=a>0?['원서접수까지 '+dtxt(a),EXAM.applyWhen]:z>=0?['지금 원서접수 중',z?`마감 ${dtxt(z)}`:'오늘 마감']:null;
+  const sd=store.days.length,run=streak();
+  paint(`${sd?`<p class="cap sdays">공부한 날 ${sd}일${run?` · 연속 ${run}일`:''}</p>`:''}<section class="hero"><div class="hero-t">${goalRing(q,k)}<div class="dd"><div class="k">시험까지</div><div class="v">${dtxt(d)}</div><div class="s">${EXAM.when}</div></div></div>
+    ${todayTable(q,k)}</section>
+  ${pq||pc?`<div class="tip redo"><b>새로 시작하려면</b>${pq?'<button onclick="start(allQ())">문제 새 판</button>':''}${pc?'<button onclick="start(allC())">카드 새 판</button>':''}</div>`:''}
+  ${apply?`<p class="tip"><b>${apply[0]}</b><span>${apply[1]}</span></p>`:''}
+  <h2 class="sec">진도</h2>${tallyTable(q.T,k.T)}
+  <h2 class="sec">과목 <small>외움 / 전체</small></h2>${LEGEND}<div class="list">`+DATA.subjects.map(s=>row(s.id,s.name,meter('문제',tally(qids(s)))+meter('카드',tally(cids(s))),`open_('subject',[${s.id}])`)).join('')+`</div>
+  <h2 class="sec">책상</h2><div class="list"><button class="row" onclick="askLink()"><span class="rn">자동</span><span class="rb"><span class="t">${linkCfg()?'책상이랑 맞춰 두는 중':'책상이랑 자동으로 맞추기'}</span><span class="s">${linkCfg()?linkCfg().code:'코드와 책상 주소를 한 번만 넣습니다'}</span></span>${CHEV}</button><button class="row" onclick="document.getElementById('deskfile').click()"><span class="rn">가져오기</span><span class="rb"><span class="t">파일로 가져오기</span><span class="s">예비용</span></span>${CHEV}</button><button class="row" onclick="pushDesk()"><span class="rn">내려받기</span><span class="rb"><span class="t">파일로 보내기</span><span class="s">예비용</span></span>${CHEV}</button></div><input id="deskfile" type="file" accept="application/json,.json" hidden onchange="var f=this.files&&this.files[0];if(f){var r=new FileReader();r.onload=function(){pullDesk(String(r.result||''))};r.readAsText(f)}this.value=''">
   <div class="next"><div class="btns">${go_(false,pq,'문제',allQ,'')}${go_(true,pc,'카드',allC,' soft')}</div></div>`,'dock');
 }
+matchMedia('(min-width:900px)').addEventListener('change',()=>{if(view==='home')home()});
 function subject(id){
   view='home';
   const s=DATA.subjects[id-1],t=tally(qids(s)),k=tally(cids(s)),calc=qids(s,isCalc),ct=calc.length?tally(calc):null;
