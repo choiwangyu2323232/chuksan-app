@@ -101,7 +101,8 @@ h2.sec small{font-size:var(--f5);color:var(--muted);font-weight:400;letter-spaci
 }
 .rn{
   width:36px;height:36px;flex:none;border-radius:var(--r1);display:grid;place-items:center;
-  font-size:var(--f4);font-weight:700;color:var(--accent-ink);background:var(--accent-soft);
+  font-size:var(--f5);font-weight:700;color:var(--accent-ink);background:var(--accent-soft);
+  overflow:hidden;white-space:nowrap;
 }
 .rb{flex:1;min-width:0}
 .t{display:block;font-size:var(--f3);font-weight:700;line-height:1.4;letter-spacing:-.02em}
@@ -1237,7 +1238,7 @@ function home(){
   ${apply?`<p class="tip"><b>${apply[0]}</b><span>${apply[1]}</span></p>`:''}
   <h2 class="sec">진도</h2>${tallyTable(q.T,k.T)}
   <h2 class="sec">과목 <small>외움 / 전체</small></h2>${LEGEND}<div class="list">`+DATA.subjects.map(s=>row(s.id,s.name,meter('문제',tally(qids(s)))+meter('카드',tally(cids(s))),`open_('subject',[${s.id}])`)).join('')+`</div>
-  <h2 class="sec">책상</h2><div class="list"><button class="row" onclick="askLink()"><span class="rn">자동</span><span class="rb"><span class="t">${linkCfg()?'책상이랑 맞춰 두는 중':'책상이랑 자동으로 맞추기'}</span><span class="s">${linkCfg()?linkCfg().code:'코드와 책상 주소를 한 번만 넣습니다'}</span></span>${CHEV}</button><button class="row" onclick="document.getElementById('deskfile').click()"><span class="rn">가져오기</span><span class="rb"><span class="t">파일로 가져오기</span><span class="s">예비용</span></span>${CHEV}</button><button class="row" onclick="pushDesk()"><span class="rn">내려받기</span><span class="rb"><span class="t">파일로 보내기</span><span class="s">예비용</span></span>${CHEV}</button></div><input id="deskfile" type="file" accept="application/json,.json" hidden onchange="var f=this.files&&this.files[0];if(f){var r=new FileReader();r.onload=function(){pullDesk(String(r.result||''))};r.readAsText(f)}this.value=''">
+  <h2 class="sec">책상</h2><div class="list"><button class="row" onclick="askLink()"><span class="rn">자동</span><span class="rb"><span class="t">${linkCfg()?'책상이랑 맞춰 두는 중':'책상이랑 자동으로 맞추기'}</span><span class="s">${linkCfg()?linkCfg().code:'코드와 책상 주소를 한 번만 넣습니다'}</span></span>${CHEV}</button><button class="row" onclick="document.getElementById('deskfile').click()"><span class="rn">파일</span><span class="rb"><span class="t">파일로 가져오기</span><span class="s">예비용</span></span>${CHEV}</button><button class="row" onclick="pushDesk()"><span class="rn">보내</span><span class="rb"><span class="t">파일로 보내기</span><span class="s">예비용</span></span>${CHEV}</button></div><input id="deskfile" type="file" accept="application/json,.json" hidden onchange="var f=this.files&&this.files[0];if(f){var r=new FileReader();r.onload=function(){pullDesk(String(r.result||''))};r.readAsText(f)}this.value=''">
   <div class="next"><div class="btns">${go_(false,pq,'문제',allQ,'')}${go_(true,pc,'카드',allC,' soft')}</div></div>`,'dock');
 }
 matchMedia('(min-width:900px)').addEventListener('change',()=>{if(view==='home')home()});
