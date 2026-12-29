@@ -409,6 +409,21 @@ body.look .next{margin-top:auto;bottom:0;padding-bottom:calc(16px + var(--safe))
 .dock main>*{flex:none}.dock .next{margin-top:auto}
 .back+.bar2{margin-bottom:12px}
 #sheet .btns:first-child{margin-top:0}
+@media (min-width:900px){
+  body{background:#f6f4ef}
+  .wrap,body.play .wrap,body.look .wrap,body.dock .wrap{
+    max-width:920px;margin-left:248px;margin-right:auto;
+    padding-top:32px;padding-bottom:48px;
+  }
+  .tabbar,body.play .tabbar,body.look .tabbar{
+    display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;
+    left:0;right:auto;top:0;bottom:0;width:228px;max-width:none;height:auto;margin:0;
+    border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none;
+    padding:28px 12px;background:#fff;
+  }
+  .tabbar::before{content:"필기 책상";display:block;font-weight:800;font-size:22px;letter-spacing:-.03em;padding:4px 12px 18px}
+  .tabbar button{flex-direction:row;justify-content:flex-start;gap:10px;min-height:48px;padding:0 12px;font-size:16px;border-radius:12px}
+}
 </style>
 </head>
 <body>
@@ -1096,6 +1111,7 @@ const bar=(p,c='')=>`<span class="bar ${c}"><i style="width:${p}%"></i></span>`;
 const dtxt=n=>n>0?'D-'+n:n===0?'D-DAY':'D+'+(-n);
 function head(title,left,right){
   $('#htitle').textContent=title;
+  document.title=title;
   $('#topline').textContent=left||'';
   $('#topright').textContent=right||'';
 }
@@ -1187,7 +1203,7 @@ const tallyTable=(T,C)=>{
 function home(){
   view='home';
   const until=t=>gap(t,day0()),d=until(EXAM.day),a=until(EXAM.apply),z=until(EXAM.applyEnd),now=new Date();
-  head('축산기사 외우기',EXAM.name,`${now.getMonth()+1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일`);
+  head(matchMedia('(min-width:900px)').matches?'축산기사 필기 책상':'축산기사 외우기',EXAM.name,`${now.getMonth()+1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일`);
   const q=today('q'),k=today('c'),pq=paused(false),pc=paused(true);
   const go_=(k,p,name,ids,cls)=>{
     if(p)return `<button class="btn two${cls}" onclick="resume(${k})">${name} 이어서<small>${p.pos+1} / ${p.q.length}</small></button>`;
