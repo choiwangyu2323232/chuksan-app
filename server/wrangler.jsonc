@@ -1,0 +1,11 @@
+{
+  "name": "chuksan-record",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    // 단추로 올리면 Cloudflare가 저장소를 새로 만들고 이 번호를 새것으로 바꿔 적는다
+    { "binding": "DB", "database_name": "chuksan-record", "database_id": "00000000-0000-0000-0000-000000000000" }
+  ]
+}

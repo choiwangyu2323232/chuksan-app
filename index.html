@@ -436,6 +436,17 @@ canvas.pixel-canvas{image-rendering:-moz-crisp-edges;image-rendering:-webkit-cri
 .pick button b{color:var(--accent-ink)}
 .ranch .next{margin-top:auto;padding-top:12px}
 .ranch .btn.ghost{flex:0 0 auto}
+.lead{font-size:var(--f4)}
+.lkst{margin:0;padding:14px 16px;border-radius:var(--r2);background:var(--accent-soft);color:var(--accent-ink);font-size:var(--f4);font-weight:700}
+.lkst.bad{background:var(--wrong-soft);color:var(--wrong)}
+.row .s.bad,.paper-h small.bad{color:var(--wrong)}
+.code{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px;max-width:420px;-webkit-user-select:all;user-select:all}
+.code span{padding:12px 0;border:1.5px solid var(--edge);border-radius:var(--r1);text-align:center;font-size:var(--f2);font-weight:700;letter-spacing:.12em}
+.steps{margin:8px 0 0;padding-left:22px;font-size:var(--f4);line-height:1.7}
+.tip.one{flex-direction:column;align-items:flex-start;gap:2px;margin-top:24px}
+.tip.one span{margin:0;white-space:normal;line-height:1.55}
+.btn.full,.btn.off{display:flex;width:100%;margin-top:8px}.btn.off{margin-top:24px}
+.lkerr{margin-top:8px;min-height:20px;color:var(--ink)}
 .board{display:grid;gap:12px;margin-top:12px}
 .paper{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
 .paper-h{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;border:0;background:transparent;text-align:left;padding:0 0 8px}
@@ -482,48 +493,111 @@ let store={};
 try{store=JSON.parse(localStorage.getItem('chuksan'))||{}}catch(e){}
 if(!store.done)store.done={};
 const save=()=>{try{localStorage.setItem('chuksan',JSON.stringify(store))}catch(e){} scheduleLink()};
-let linkTimer=0, linking=false;
-function linkCfg(){try{return JSON.parse(localStorage.getItem('chuksan-link')||'null')}catch(e){return null}}
-function scheduleLink(){if(linking)return; clearTimeout(linkTimer); linkTimer=setTimeout(runLink,700)}
+/* ── 기록 맞추기 ──
+   폰과 컴퓨터가 같은 코드로 기록 서버(server/worker.js)에 보내고, 합친 것을 받는다.
+   기기 안의 기록이 늘 먼저다. 서버가 멈추거나 인터넷이 끊겨도 앱은 그대로 돌고, 이어지면 밀린 것을 보낸다.
+   SYNC가 비어 있으면 맞추기 칸을 어디에도 내지 않는다. */
+const SYNC='';
+const LETTERS='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+let linkTimer=0,linkBusy=null,linkMore=false,sent=null,rev=0;
+const cleanCode=v=>{const c=String(v||'').toUpperCase().replace(/[^0-9A-Z]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1');return c.length===20&&[...c].every(x=>LETTERS.includes(x))?c:''};
+const showCode=c=>c.match(/.{5}/g).join('-');
+const newCode=()=>[...crypto.getRandomValues(new Uint8Array(20))].map(n=>LETTERS[n&31]).join('');
+function linkCfg(){
+  if(!SYNC)return null;
+  try{const c=JSON.parse(localStorage.getItem('chuksan-link')||'null');return c&&cleanCode(c.code)?{...c,code:cleanCode(c.code)}:null}catch(e){return null}
+}
+function setLink(c){try{c?localStorage.setItem('chuksan-link',JSON.stringify(c)):localStorage.removeItem('chuksan-link')}catch(e){}}
+function scheduleLink(){if(!SYNC)return;clearTimeout(linkTimer);linkTimer=setTimeout(()=>runLink(true),1500)}
+// 늦게 답한 쪽이 이긴다. 서버와 같은 규칙이라야 두 기기가 같은 기록이 된다
+function wins(n,o){
+  if(n.t!==o.t)return n.t>o.t;
+  if((n.d||0)!==(o.d||0))return (n.d||0)>(o.d||0);
+  return (n.x||0)>(o.x||0);
+}
+function cleanRec(r){
+  const num=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
+  if(!r||typeof r!=='object'||!num(r.t)||(!r.c&&typeof r.ok!=='boolean'))return null;
+  const o={ok:r.ok,t:r.t};for(const k of['b','d','x'])if(num(r[k]))o[k]=r[k];
+  if(r.c)o.c=1;return o;
+}
 function applyBook(book){
-  if(!book||typeof book!=='object')return;
-  if(!store.done)store.done={}; if(!store.card)store.card={};
-  const take=(map,add)=>{for(const k in (add||{})){const n=add[k]; if(!n||typeof n!=='object')continue; const o=map[k]; if(n.c){ if(!o||(n.t||0)>=(o.t||0))delete map[k]; continue } if(!o||(n.t||0)>=(o.t||0))map[k]=Object.assign({},o,n)}};
-  linking=true;
-  take(store.done,book.done); take(store.card,book.card);
-  if(Array.isArray(book.days))store.days=[...new Set([].concat(store.days||[],book.days))];
-  try{localStorage.setItem('chuksan',JSON.stringify(store))}catch(e){}
-  linking=false;
+  let changed=0;
+  const take=(map,add)=>{for(const k of Object.keys(add||{})){
+    const n=/^[0-9a-z][\w.-]{0,23}$/i.test(k)?cleanRec(add[k]):null,o=Object.hasOwn(map,k)?map[k]:null;
+    if(!n)continue;
+    if(n.c){if(o&&n.t>=o.t){delete map[k];changed++}}
+    else if(!o||wins(n,o)){map[k]=n;changed++}
+  }};
+  take(store.done,book.done);take(store.card,book.card);
+  const days=new Set(store.days);
+  for(const d of Array.isArray(book.days)?book.days:[])if(/^20\d\d-\d{1,2}-\d{1,2}$/.test(d)&&!days.has(d)){days.add(d);changed++}
+  if(changed){store.days=[...days];try{localStorage.setItem('chuksan',JSON.stringify(store))}catch(e){}}
+  return changed;
 }
-async function runLink(){
-  if(linking)return;
-  const cfg=linkCfg(); if(!cfg||!cfg.code||!cfg.url)return;
-  const url=String(cfg.url).replace(/\/$/,'')+'/api/sync';
+async function ask(body){
+  const stop=new AbortController(),t=setTimeout(()=>stop.abort(),15000);
   try{
-    const res=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:String(cfg.code).trim(),book:{done:store.done||{},card:store.card||{},days:store.days||[],day:store.day||null,plan:store.plan||null}})});
-    if(!res.ok)return;
-    applyBook(await res.json());
-    if(typeof here!=='undefined')again();
-  }catch(e){}
+    const text=JSON.stringify(body);
+    const res=await fetch(SYNC+'/api/sync',{method:'POST',headers:{'content-type':'application/json'},body:text,signal:stop.signal,keepalive:text.length<20000});
+    let out=null;try{out=await res.json()}catch(e){}
+    if(!res.ok||!out||typeof out!=='object')throw Object.assign(new Error('refused'),{why:out&&out.error||'store'});
+    return out;
+  }catch(e){throw e.why?e:Object.assign(new Error('net'),{why:navigator.onLine===false?'offline':'net'})}
+  finally{clearTimeout(t)}
 }
-function askLink(){
-  const cur=linkCfg()||{};
-  const code=prompt('책상에서 만든 코드',cur.code||'');
-  if(!code)return;
-  const url=prompt('책상 주소. 공개한 사이트 주소를 그대로 붙여 넣으세요.',cur.url||'');
-  if(!url)return;
-  localStorage.setItem('chuksan-link',JSON.stringify({code:code.trim(),url:url.trim()}));
-  runLink().then(again);
+// 앱을 연 뒤 처음에는 모두 보내고, 그다음에는 달라진 것만 보낸다
+async function linkOnce(quiet){
+  const cfg=linkCfg();if(!cfg)return;
+  const shot={done:{},card:{}},add={done:{},card:{}};let n=0;
+  for(const k in shot)for(const id of Object.keys(store[k])){const v=JSON.stringify(store[k][id]);shot[k][id]=v;if(!sent||sent[k][id]!==v){add[k][id]=store[k][id];n++}}
+  if(quiet&&sent&&!n&&!cfg.err&&Date.now()-cfg.at<60000)return;
+  linkShow(true);
+  let got;
+  try{got=await ask({code:cfg.code,since:sent?rev:0,book:{...add,days:store.days}})}
+  catch(e){
+    const c=linkCfg();if(c&&c.code===cfg.code)setLink({...c,err:e.why});
+    clearTimeout(linkTimer);linkTimer=setTimeout(()=>runLink(),60000);return;
+  }
+  const c=linkCfg();if(!c||c.code!==cfg.code){linkMore=!!c;return}
+  const all=got.all&&sent;
+  sent=shot;rev=got.rev||0;
+  const changed=applyBook(got);
+  for(const k in shot)for(const id of Object.keys(got[k]||{}))if(store[k][id])sent[k][id]=JSON.stringify(cleanRec(got[k][id]));
+  if(all){sent=null;linkMore=true}
+  setLink({code:cfg.code,at:Date.now()});
+  if(changed)again();
 }
+function runLink(quiet){
+  if(!linkCfg())return Promise.resolve();
+  if(linkBusy){linkMore=true;return linkBusy}
+  return linkBusy=(async()=>{let q=quiet===true;do{linkMore=false;await linkOnce(q);q=true}while(linkMore)})().finally(()=>{linkBusy=null;linkShow()});
+}
+addEventListener('online',()=>runLink());
+document.addEventListener('visibilitychange',()=>runLink(true));
+const WHY={offline:'인터넷이 끊겨 있습니다.',net:'서버에 닿지 않습니다.',store:'서버의 저장소가 쉬고 있습니다.',busy:'서버가 바쁩니다.',full:'서버에 새 코드를 둘 자리가 없습니다.',big:'기록이 너무 큽니다.'};
+const why=k=>WHY[k]||'서버가 받지 않았습니다.';
+function ago(t){
+  const m=Math.floor((Date.now()-t)/60000),d=new Date(t),hm=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
+  return m<1?'방금':m<60?m+'분 전':t>=day0()?'오늘 '+hm:`${d.getMonth()+1}월 ${d.getDate()}일 ${hm}`;
+}
+function linkSay(busy){
+  const c=linkCfg();
+  if(!c)return '아직 맞추지 않습니다';
+  if(busy)return '맞추는 중입니다';
+  if(c.err)return `못 맞췄습니다. ${why(c.err)}${c.at?` 마지막은 ${ago(c.at)}`:''}`;
+  return c.at?`맞췄습니다 · ${ago(c.at)}`:'맞추는 중입니다';
+}
+function linkShow(busy){document.querySelectorAll('[data-link]').forEach(e=>{const c=linkCfg();e.textContent=linkSay(busy);e.classList.toggle('bad',!!(c&&c.err&&!busy))})}
 
 function pullDesk(text){
   let inc;try{inc=JSON.parse(text)}catch(e){alert('기록을 읽지 못했습니다.');return}
-  if(!inc||typeof inc!=='object'||(!inc.done&&!inc.card)){alert('책상 기록 파일이 아닙니다.');return}
+  if(!inc||typeof inc!=='object'||(!inc.done&&!inc.card)){alert('기록 파일이 아닙니다.');return}
   if(!store.done)store.done={};if(!store.card)store.card={};
   const take=(map,add)=>{for(const k in (add||{})){const n=add[k],o=map[k];if(!n||typeof n!=='object')continue;if(!o||(n.t||0)>=(o.t||0))map[k]=Object.assign({},o,n)}};
   take(store.done,inc.done);take(store.card,inc.card);
   if(Array.isArray(inc.days))store.days=[...new Set([].concat(store.days||[],inc.days))];
-  save();alert('책상 기록을 가져왔습니다.');again();
+  save();alert('기록을 가져왔습니다.');again();
 }
 function pushDesk(){
   const a=document.createElement('a');
@@ -1164,7 +1238,7 @@ let shown=0;
 addEventListener('click',e=>{if(e.timeStamp-shown<300){e.preventDefault();e.stopPropagation()}},true);
 // 화면이 바뀌면 제목으로 초점을 옮긴다. 화면을 읽어 주는 기능과 키보드가 새 화면의 처음에서 이어진다
 function aim(el){if(el){el.tabIndex=-1;el.focus({preventScroll:true})}}
-// 지금 떠 있는 화면. 책상과 기록을 맞춘 뒤에는 숫자가 있는 두 화면만 다시 그린다. 끝 화면이나 과목 화면을 홈으로 밀어내지 않는다
+// 지금 떠 있는 화면. 기록을 맞춘 뒤에는 숫자가 있는 두 화면만 다시 그린다. 끝 화면이나 과목 화면을 홈으로 밀어내지 않는다
 let here='',farm=null;
 function again(){if(here==='home')home();else if(here==='record')record()}
 function paint(h,cls){
@@ -1175,7 +1249,7 @@ function paint(h,cls){
 
 
 /* 이동: 안드로이드 뒤로가기로 앞 화면과 보던 자리로 돌아간다 */
-const SCREENS={home,record,subject,play,fin,look,cards,wrong,find,coreToc,coreRead,cheat};
+const SCREENS={home,record,linkup,subject,play,fin,look,cards,wrong,find,coreToc,coreRead,cheat};
 function nav(){
   $('#nav').innerHTML=VIEWS.map(([v,l])=>
     `<button class="${view===v?'on':''}" onclick="go('${v}')"${view===v?' aria-current="page"':''}><span>${ic(ICONS[v])}</span>${l}</button>`).join('');
@@ -1263,10 +1337,10 @@ function home(){
     const board=DATA.subjects.map(s=>{
       const heads=[...new Set(s.toc.map(group))].slice(0,6);
       return `<section class="paper"><button class="paper-h" onclick="open_('coreToc',[${s.id}])"><b>${s.id}. ${esc(s.name)}</b><small>정리 ${s.secs.length}절 · 문제 ${s.questions.length}</small></button><div class="chips">${heads.map(h=>`<button onclick="open_('coreToc',[${s.id}])">${esc(h)}</button>`).join('')}</div></section>`;
-    }).join('');
+    }).join('')+(SYNC?`<section class="paper"><button class="paper-h" onclick="open_('linkup')"><b>기록 맞추기</b><small data-link></small></button><div class="chips">${linkCfg()?'<button onclick="runLink()">지금 맞추기</button><button onclick="open_(\'linkup\')">내 코드 보기</button>':'<button onclick="open_(\'linkup\')">폰과 같이 쓰기</button>'}</div></section>`:'');
     paint(`<p class="cap">시험까지 ${dtxt(d)} · ${EXAM.when}</p><div class="board">${board}</div>
     <div class="next"><div class="btns">${go_(false,pq,'문제',allQ,'')}</div></div>`,'dock');
-    here='home';return;
+    here='home';linkShow(!!linkBusy);return;
   }
   // 다시 그릴 때는 돌고 있던 목장을 그대로 옮겨 담는다. 새로 붙이면 동물이 처음 자리로 튄다
   const kept=here==='home'&&farm;if(kept)farm=null;else crop=0;
@@ -1333,7 +1407,8 @@ function pasture(){
   return{...f,canvas,stop:f.destroy};
 }
 function picked(){
-  const more=`<button onclick="open_('record')"><b>과목과 진도${CHEV}</b></button>`;
+  const c=linkCfg(),stale=c&&c.err&&Date.now()-(c.at||0)>DAY;
+  const more=`<button onclick="open_('record')"><b>과목과 진도${CHEV}</b>${stale?'<small>기록을 못 맞췄습니다</small>':''}</button>`;
   if(crop){
     const s=DATA.subjects[crop-1],t=tally(qids(s));
     return `<button onclick="open_('subject',[${crop}])"><b>${s.name}${CHEV}</b><small>외움 ${t.known} · 외우는 중 ${t.learning} / ${t.total}</small></button>${more}`;
@@ -1359,8 +1434,51 @@ function record(){
   <h2 class="sec">오늘 몫</h2>${todayTable(q)}
   <h2 class="sec">진도</h2>${tallyTable(q.T,tally(allC()))}
   <h2 class="sec">과목 <small>외움 / 전체</small></h2>${LEGEND}<div class="list">`+DATA.subjects.map(s=>row(s.id,s.name,meter('문제',tally(qids(s)))+meter('카드',tally(cids(s))),`open_('subject',[${s.id}])`)).join('')+`</div>
-  <h2 class="sec">책상</h2><div class="list"><button class="row" onclick="askLink()"><span class="rn">자동</span><span class="rb"><span class="t">${linkCfg()?'책상이랑 맞춰 두는 중':'책상이랑 자동으로 맞추기'}</span><span class="s">${linkCfg()?linkCfg().code:'코드와 책상 주소를 한 번만 넣습니다'}</span></span>${CHEV}</button><button class="row" onclick="document.getElementById('deskfile').click()"><span class="rn">파일</span><span class="rb"><span class="t">파일로 가져오기</span><span class="s">예비용</span></span>${CHEV}</button><button class="row" onclick="pushDesk()"><span class="rn">보내</span><span class="rb"><span class="t">파일로 보내기</span><span class="s">예비용</span></span>${CHEV}</button></div><input id="deskfile" type="file" accept="application/json,.json" hidden onchange="var f=this.files&&this.files[0];if(f){var r=new FileReader();r.onload=function(){pullDesk(String(r.result||''))};r.readAsText(f)}this.value=''">`);
-  here='record';
+  <h2 class="sec">폰과 컴퓨터</h2><div class="list">${SYNC?`<button class="row" onclick="open_('linkup')"><span class="rn">자동</span><span class="rb"><span class="t">기록 맞추기</span><span class="s" data-link></span></span>${CHEV}</button>`:''}<button class="row" onclick="document.getElementById('deskfile').click()"><span class="rn">파일</span><span class="rb"><span class="t">파일로 가져오기</span><span class="s">예비용</span></span>${CHEV}</button><button class="row" onclick="pushDesk()"><span class="rn">보내</span><span class="rb"><span class="t">파일로 보내기</span><span class="s">예비용</span></span>${CHEV}</button></div><input id="deskfile" type="file" accept="application/json,.json" hidden onchange="var f=this.files&&this.files[0];if(f){var r=new FileReader();r.onload=function(){pullDesk(String(r.result||''))};r.readAsText(f)}this.value=''">`);
+  here='record';linkShow(!!linkBusy);
+}
+// 맞추기 화면. 코드는 앱이 만들고, 다른 기기에서는 넣기만 한다
+const wide=()=>matchMedia('(min-width:900px)').matches;
+function linkup(step,got){
+  if(!SYNC)return home();
+  view='home';
+  const c=linkCfg();
+  head('기록 맞추기','폰과 컴퓨터를 같이 쓸 때','');
+  const back=wide()?`<button class="back" onclick="go('home')">${BACK}홈</button>`:`<button class="back" onclick="open_('record')">${BACK}과목과 진도</button>`;
+  const one='<p class="tip one"><b>코드는 한 사람에 하나입니다</b><span>다른 사람과 같은 코드를 쓰면 두 사람의 기록이 섞입니다. 같이 쓰는 사람은 자기 기기에서 새 코드를 만들어야 합니다.</span></p>';
+  let h;
+  if(c)h=`<p class="lkst" data-link aria-live="polite"></p>
+    <h2 class="sec">내 코드</h2><p class="code" id="mycode">${showCode(c.code).split('-').map(x=>`<span>${x}</span>`).join('')}</p>
+    <div class="btns"><button class="btn ghost" onclick="copyCode(this)">코드 복사</button><button class="btn soft" onclick="runLink()">지금 맞추기</button></div>
+    <h2 class="sec">다른 내 기기에서</h2><ol class="steps"><li>이 앱을 열고 「기록 맞추기」로 갑니다. 폰은 「과목과 진도」 안에, 컴퓨터는 홈에 있습니다.</li><li>「가진 코드 넣기」 칸에 위 코드를 넣습니다.</li><li>내 기록이 맞는지 보고 합칩니다.</li></ol>
+    ${one}<button class="btn ghost off" onclick="unlink()">이 기기에서 그만 맞추기</button>`;
+  else if(step==='sure')h=`<div class="res"><div class="t">내 기록이 맞습니까?</div><p class="cap">이 코드에는 문제 ${got.done}개, 카드 ${got.card}장의 기록이 있습니다.${got.last?`<br>마지막으로 답한 때는 ${ago(got.last)}입니다.`:''}</p></div>
+    ${one}<div class="next"><div class="btns"><button class="btn main" onclick="join('${got.code}')">내 기록입니다</button><button class="btn ghost" onclick="linkup()">아닙니다</button></div></div>`;
+  else h=`<p class="cap lead">폰에서 푼 것과 컴퓨터에서 푼 것을 하나로 합칩니다. 지금 이 기기에 있는 기록도 그대로 남습니다.</p>
+    <h2 class="sec">처음 맞추는 기기라면</h2><button class="btn full" onclick="join(newCode())">새 코드 만들기</button>
+    <h2 class="sec">다른 기기에 코드가 있다면</h2><form class="typeform" onsubmit="tryCode(this.a.value);return false"><input name="a" class="typein" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="가진 코드 넣기" aria-label="가진 코드 넣기"><button class="btn" type="submit">확인</button></form><p class="cap lkerr" id="lkerr" role="alert"></p>
+    ${one}`;
+  paint(back+h,c||step!=='sure'?'':'dock');
+  here='linkup';linkShow(!!linkBusy);
+}
+let trying=0;
+async function tryCode(v){
+  const say=t=>{const e=$('#lkerr');if(e)e.textContent=t},c=cleanCode(v),n=String(v).replace(/[^0-9a-z]/gi,'').length,me=++trying;
+  if(!c)return say(n===20?'코드에 없는 글자가 있습니다. 다시 봐 주십시오.':`코드는 스무 글자입니다. 지금은 ${n}글자입니다.`);
+  say('확인하는 중입니다.');
+  let got;try{got=await ask({code:c,peek:true})}catch(e){if(me===trying)say(why(e.why)+' 잠시 뒤에 다시 해 주십시오.');return}
+  if(me!==trying||here!=='linkup')return;
+  if(!got.found)return say('서버에 없는 코드입니다. 글자를 다시 봐 주십시오.');
+  linkup('sure',{code:c,done:+got.done||0,card:+got.card||0,last:+got.last||0});
+}
+function join(code){sent=null;rev=0;setLink({code});linkup();scrollTo(0,0);runLink()}
+function unlink(){
+  if(!confirm('이 기기에서 그만 맞출까요? 지금까지의 기록은 이 기기에 그대로 남습니다.'))return;
+  clearTimeout(linkTimer);sent=null;rev=0;setLink(null);linkup();scrollTo(0,0);
+}
+function copyCode(b){
+  const t=showCode(linkCfg().code),done=ok=>{b.textContent=ok?'복사했습니다':'코드를 길게 눌러 복사해 주십시오';setTimeout(()=>{b.textContent='코드 복사'},2500)};
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>done(true),()=>done(false));else done(false);
 }
 matchMedia('(min-width:900px)').addEventListener('change',again);
 function subject(id){
@@ -1685,7 +1803,7 @@ function cheat(id){
   <p class="legend" style="margin-top:16px">${['★n 교수 강조','⚠️ 뒤집으면 틀림','✕ 아님·출제 제외'].map(x=>`<span>${inline(x)}</span>`).join('')}</p>
   <article class="cheat">${md(sheet(s)).replace(/<h3>/g,'<h3 data-ch>')}</article>`);
 }
-open_('home',[],true); runLink();
+open_('home',[],true);runLink();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>

@@ -1,0 +1,8 @@
+{
+  "name": "chuksan-record",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.177.0" },
+  "cloudflare": { "bindings": { "DB": { "description": "공부 기록을 담는 저장소입니다. 이름은 그대로 두면 됩니다." } } }
+}
