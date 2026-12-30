@@ -1,6 +1,6 @@
 // 오프라인에서도 열리도록 앱 파일을 저장해 둔다.
 // 앱을 고칠 때마다 CACHE 번호를 올리면 폰에 새 판이 반영된다.
-const CACHE = 'chuksan-v31';
+const CACHE = 'chuksan-v32';
 const ASSETS = ['./', 'index.html', 'data.js', 'manifest.webmanifest', 'icon.svg', 'apple-touch-icon.png', 'pwa-192.png', 'pwa-512.png', 'pwa-maskable.png', 'fonts/PretendardVariable.woff2'];
 self.addEventListener('install', e => {
   // no-cache: 서버의 새 파일을 확인하고 담는다. 옛 파일이 새 판에 섞이지 않게 한다.
