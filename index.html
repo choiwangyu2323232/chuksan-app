@@ -1287,7 +1287,7 @@ function home(){
   farm=kept||pasture();
   if(kept)$('.pixel-canvas').replaceWith(kept.canvas);
   if(!farm)return;
-  farm.update(fields(q));
+  farm.update(fields());
   // 문제 한 판을 마치고 홈에 처음 돌아왔을 때 한 번만 떨어뜨린다
   if(last&&!last.card&&last!==fed){fed=last;farm.triggerDrop()}
 }
@@ -1297,16 +1297,27 @@ let crop=0,fed=null;
 // 외움은 며칠 뒤 다시 맞혀야 되므로 그대로 넘기면 한 달 가까이 목장이 빈다.
 // 외우는 중을 절반으로 치고 제곱근으로 펴서 처음에 빨리, 뒤로 갈수록 천천히 차게 한다. 목장에만 쓰는 값이라 화면에는 숫자로 내지 않는다
 const grown=t=>t.total?Math.sqrt((t.known+t.learning/2)/t.total)*100:0;
-// 하늘은 오늘 몫을 따라간다. 새로 볼 것이 없는 날은 복습할 것이 다 없어져야 밤이 된다
-const sky=q=>q.n?[q.left?Math.min(q.done,q.n-1):q.n,q.n]:[q.due?Math.min(todaySets(),2):3,3];
-function fields(q){
-  const[todayDone,todayTarget]=sky(q);
-  return{todayDone,todayTarget,subjects:Object.fromEntries(DATA.subjects.map((s,i)=>[FARM[i][0],grown(tally(qids(s)))]))};
+// 하늘은 폰의 지금 시각을 따라간다. 엔진은 몇 개 중 몇 개로 하늘을 고르므로 0~3 / 3으로 넘긴다
+const SKY=[[6,'아침'],[10,'낮'],[17,'노을'],[19,'밤']];
+const hour=()=>new Date().getHours();
+const sky=(h=hour())=>h<SKY[0][0]?3:SKY.filter(x=>h>=x[0]).length-1;
+let skyNow=0;
+function fields(){
+  skyNow=sky();
+  return{todayDone:skyNow,todayTarget:3,subjects:Object.fromEntries(DATA.subjects.map((s,i)=>[FARM[i][0],grown(tally(qids(s)))]))};
 }
+// 홈을 켜 둔 채 시각이 넘어가면 하늘과 글만 바꾼다
+function turn(){
+  if(here!=='home'||!$('#pick')||sky()===skyNow)return;
+  const f=fields();if(farm)farm.update(f);
+  $('#pick').innerHTML=picked();
+}
+setInterval(turn,20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)turn()});
 function pasture(){
   const canvas=$('.pixel-canvas');
   if(!window.mountPixelFarm||!canvas.getContext||!canvas.getContext('2d'))return null;
-  const f=mountPixelFarm(canvas,fields(today('q')));
+  const f=mountPixelFarm(canvas,fields());
   return{...f,canvas,stop:f.destroy};
 }
 function picked(){
@@ -1315,11 +1326,10 @@ function picked(){
     const s=DATA.subjects[crop-1],t=tally(qids(s));
     return `<button onclick="open_('subject',[${crop}])"><b>${s.name}${CHEV}</b><small>외움 ${t.known} · 외우는 중 ${t.learning} / ${t.total}</small></button>${more}`;
   }
-  const q=today('q'),[n,of]=sky(q),m=window.getSkyMeta?getSkyMeta(n,of):{};
-  const[at,say]=m.isNight?['밤 목장',q.n?'오늘 몫을 다 했습니다':'복습까지 끝났습니다']
-    :m.isSunset?['노을 목장',q.n?`${q.runs}판 남았습니다`:'복습이 남았습니다']
-    :n>=Math.ceil(of*.3)?['낮 목장',q.n?'순항 중입니다':'복습이 남았습니다']
-    :['아침 목장',n?'순항 중입니다':'첫 판을 기다립니다'];
+  // 첫 줄은 시각, 둘째 줄은 오늘 몫
+  const q=today('q'),at=SKY[sky()][1]+' 목장';
+  const say=q.n?!q.left?'오늘 몫을 다 했습니다':!q.done?'첫 판을 기다립니다':q.runs===1?'1판 남았습니다':'순항 중입니다'
+    :!q.due?'복습까지 끝났습니다':todaySets()?'복습이 남았습니다':'첫 판을 기다립니다';
   return `<div><b>${at}</b><small>${say}</small></div>${more}`;
 }
 function pick(i){
