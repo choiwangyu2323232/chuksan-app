@@ -1063,6 +1063,16 @@ function compose(ids,size=SET){
   return{ids:mix(r.concat(f,more)),review:r.length+old.length,fresh:f.length+more.length-old.length};
 }
 const allQ=()=>DATA.subjects.flatMap(s=>qids(s)), allC=()=>DATA.subjects.flatMap(cids);
+// 하루 루틴의 카드는 짧은 용어와 숫자가 있는 요점만. 긴 설명·보류 카드는 카드 탭에서만 고른다.
+function faceOf(id){const c=ITEMS[id]&&ITEMS[id].c;return c?c.f.replaceAll(COVER,'').replaceAll(COVER_,''):''}
+function easyCard(id){
+  const c=ITEMS[id]&&ITEMS[id].c;if(!c)return false;
+  const face=faceOf(id);
+  if(/보류|⚠️/.test(face))return false;
+  if(c.kind==='용어')return face.length<=36;
+  return face.length<=78&&/\d/.test(face);
+}
+const easyC=()=>allC().filter(easyCard);
 
 function grade(id,ok,retry){
   const map=isCard(id)?store.card:store.done,r=recOf(id),now=Date.now();
@@ -1078,27 +1088,29 @@ function grade(id,ok,retry){
   map[id]={ok,t:now,b,d,x:((r&&r.x)||0)+(ok?0:1)};
 }
 /* ── 하루 몫 ──
-   처음 보는 것을 EXAM.last까지 고르게 나눈다. 문제(q)와 카드(c)를 따로 센다.
-   n: 오늘 몫, f: 오늘을 시작할 때 처음 보는 것의 수, l: 오늘을 시작할 때 밀려 있던 수.
-   오늘 몫을 먼저 채우고, 넘치면 밀린 것이 준다. 못 채운 몫은 다음 날 밀린 것이 된다.
-   밀린 것도 없이 더 했으면 남은 날의 몫이 준다. */
+   문제는 EXAM.last까지 고르게 한 번씩. 카드는 짧은 용어·숫자만 문제 몫의 약 3할이고, 밀리지 않는다.
+   n: 오늘 몫, f: 오늘을 시작할 때 처음 보는 것의 수, l: 오늘을 시작할 때 밀려 있던 수(카드는 항상 0).
+   오늘 몫을 먼저 채우고, 넘치면 밀린 것이 준다. 못 채운 몫은 다음 날 밀린 것이 된다. */
 const gap=(a,b)=>Math.round((a-b)/DAY);
-const KIND={q:()=>allQ(),c:()=>allC()};
+const KIND={q:()=>allQ(),c:()=>easyC()};
 function plan(){
   const t=day0(),p=store.plan,ok=o=>o&&[o.n,o.f,o.l].every(Number.isFinite);
-  const good=p&&p.e===EXAM.last&&p.s<=p.d&&p.d<=t&&ok(p.q)&&ok(p.c);
+  const good=p&&p.v===2&&p.e===EXAM.last&&p.s<=p.d&&p.d<=t&&ok(p.q)&&ok(p.c);
   if(good&&p.d===t)return p;
   const s=good?p.s:t,end=s<=EXAM.last?EXAM.last:EXAM.day-DAY;
-  // left: 그날을 포함해 끝 날까지 남은 날
-  const share=(f,l,left)=>left>0?Math.ceil((f-l)/left):0,N={d:t,s,e:EXAM.last};
-  for(const k in KIND){
-    const f=tally(KIND[k]()).fresh;let l=0;
+  const share=(f,l,left)=>left>0?Math.ceil((f-l)/left):0,N={d:t,s,e:EXAM.last,v:2};
+  {
+    const f=tally(allQ()).fresh;let l=0;
     if(good){
-      const o=p[k];l=Math.min(f,Math.max(0,o.l+o.n-Math.max(0,o.f-f)));
-      // 앱을 열지 않은 날의 몫도 밀린 것에 더한다
+      const o=p.q;l=Math.min(f,Math.max(0,o.l+o.n-Math.max(0,o.f-f)));
       for(let i=gap(t,p.d)-1;i>0&&l<f;i--)l=Math.min(f,l+share(f,l,gap(end,t)+1+i));
     }
-    N[k]={n:share(f,l,gap(end,t)+1),f,l};
+    N.q={n:share(f,l,gap(end,t)+1),f,l};
+  }
+  {
+    const f=tally(easyC()).fresh;
+    const cap=N.q.n>0?Math.max(2,Math.round(N.q.n*3/7)):Math.min(4,f);
+    N.c={n:Math.min(cap,f),f,l:0};
   }
   store.plan=N;save();
   return N;
@@ -1187,8 +1199,8 @@ function todayTable(q,c){
     :`<td>${x.n?`${x.done}<small> / ${x.n}</small>`:'<small>다 봄</small>'}</td>`}${late?`<td>${x.late?`${x.late}<small>${u}</small>`:'<small>없음</small>'}</td>`:''}${rest?'':`<td>${x.left?`${x.runs}<small>판</small>`:'<small>끝</small>'}</td>`}</tr>`;
   const all=!(q.T.fresh+c.T.fresh);
   const by=store.plan.s<=EXAM.last?EXAM.lastWhen:'시험 전날';
-  const say=late?(rest?'새로 볼 것을 하면 밀린 것이 줄어듭니다.':'오늘 몫보다 더 하면 밀린 것이 줄어듭니다.'):all?'모두 한 번씩 봤습니다. 이제 복습만 하면 됩니다.':rest?'이제 복습하는 때입니다.':q.left+c.left?`하루에 이만큼이면 ${by}까지 모두 한 번씩 봅니다.`:'오늘 몫을 다 했습니다.';
-  return `<table class="tally"><thead><tr><td></td><th scope="col">${rest?'복습할 것':'오늘'}</th>${late?'<th scope="col">밀린 것</th>':''}${rest?'':'<th scope="col">남은 판</th>'}</tr></thead><tbody>${line('문제','개',q)}${line('카드','장',c)}</tbody></table><p class="cap say">${say}</p>`;
+  const say=late?(rest?'새로 볼 것을 하면 밀린 것이 줄어듭니다.':'오늘 몫보다 더 하면 밀린 것이 줄어듭니다.'):all?'문제는 한 번씩 봤습니다. 이제 복습만 하면 됩니다.':rest?'이제 복습하는 때입니다.':q.left+c.left?`문제는 ${by}까지 한 번씩. 하루는 문제가 약 7, 짧은 카드가 약 3입니다.`:'오늘 몫을 다 했습니다.';
+  return `<table class="tally"><thead><tr><td></td><th scope="col">${rest?'복습할 것':'오늘'}</th>${late?'<th scope="col">밀린 것</th>':''}${rest?'':'<th scope="col">남은 판</th>'}</tr></thead><tbody>${line('문제','개',q)}${line('짧은 카드','장',c)}</tbody></table><p class="cap say">${say}</p>`;
 }
 const row=(id,t,s,on,extra='')=>`<button class="row" onclick="${on}"><span class="rn">${id}</span><span class="rb"><span class="t">${t}</span><span class="s">${s}</span>${extra}</span>${CHEV}</button>`;
 const empty=(icon,t,p,b)=>`<div class="empty"><div class="o">${icon}</div><div class="t">${t}</div><p>${p}</p>${b||''}</div>`;
@@ -1216,7 +1228,7 @@ function home(){
   const go_=(k,p,name,ids,cls)=>{
     if(p)return `<button class="btn two${cls}" onclick="resume(${k})">${name} 이어서<small>${p.pos+1} / ${p.q.length}</small></button>`;
     const n=compose(ids());
-    return `<button class="btn two${cls}" onclick="start(${k?'allC()':'allQ()'})">${name} 한 판<small>${[n.review&&'복습 '+n.review,n.fresh&&`새 ${name} `+n.fresh].filter(Boolean).join(' · ')}</small></button>`;
+    return `<button class="btn two${cls}" onclick="start(${k?'easyC()':'allQ()'})">${name} 한 판<small>${[n.review&&'복습 '+n.review,n.fresh&&`새 ${name} `+n.fresh].filter(Boolean).join(' · ')}</small></button>`;
   };
   const when=`${now.getMonth()+1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일`;
   if(matchMedia('(min-width:900px)').matches){
@@ -1226,7 +1238,7 @@ function home(){
       return `<section class="paper"><button class="paper-h" onclick="open_('coreToc',[${s.id}])"><b>${s.id}. ${esc(s.name)}</b><small>정리 ${s.secs.length}절 · 문제 ${s.questions.length}</small></button><div class="chips">${heads.map(h=>`<button onclick="open_('coreToc',[${s.id}])">${esc(h)}</button>`).join('')}</div></section>`;
     }).join('');
     paint(`<p class="cap">시험까지 ${dtxt(d)} · ${EXAM.when}</p><div class="board">${board}</div>
-    <div class="next"><div class="btns">${go_(false,pq,'문제',allQ,'')}${go_(true,pc,'카드',allC,' soft')}</div></div>`,'dock');
+    <div class="next"><div class="btns">${go_(false,pq,'문제',allQ,'')}${go_(true,pc,'짧은 카드',easyC,' soft')}</div></div>`,'dock');
     return;
   }
   head('축산기사 외우기',EXAM.name,when);
@@ -1234,12 +1246,12 @@ function home(){
   const sd=store.days.length,run=streak();
   paint(`${sd?`<p class="cap sdays">공부한 날 ${sd}일${run?` · 연속 ${run}일`:''}</p>`:''}<section class="hero"><div class="hero-t">${goalRing(q,k)}<div class="dd"><div class="k">시험까지</div><div class="v">${dtxt(d)}</div><div class="s">${EXAM.when}</div></div></div>
     ${todayTable(q,k)}</section>
-  ${pq||pc?`<div class="tip redo"><b>새로 시작하려면</b>${pq?'<button onclick="start(allQ())">문제 새 판</button>':''}${pc?'<button onclick="start(allC())">카드 새 판</button>':''}</div>`:''}
+  ${pq||pc?`<div class="tip redo"><b>새로 시작하려면</b>${pq?'<button onclick="start(allQ())">문제 새 판</button>':''}${pc?'<button onclick="start(easyC())">짧은 카드 새 판</button>':''}</div>`:''}
   ${apply?`<p class="tip"><b>${apply[0]}</b><span>${apply[1]}</span></p>`:''}
-  <h2 class="sec">진도</h2>${tallyTable(q.T,k.T)}
+  <h2 class="sec">진도</h2>${tallyTable(q.T,tally(allC()))}
   <h2 class="sec">과목 <small>외움 / 전체</small></h2>${LEGEND}<div class="list">`+DATA.subjects.map(s=>row(s.id,s.name,meter('문제',tally(qids(s)))+meter('카드',tally(cids(s))),`open_('subject',[${s.id}])`)).join('')+`</div>
   <h2 class="sec">책상</h2><div class="list"><button class="row" onclick="askLink()"><span class="rn">자동</span><span class="rb"><span class="t">${linkCfg()?'책상이랑 맞춰 두는 중':'책상이랑 자동으로 맞추기'}</span><span class="s">${linkCfg()?linkCfg().code:'코드와 책상 주소를 한 번만 넣습니다'}</span></span>${CHEV}</button><button class="row" onclick="document.getElementById('deskfile').click()"><span class="rn">파일</span><span class="rb"><span class="t">파일로 가져오기</span><span class="s">예비용</span></span>${CHEV}</button><button class="row" onclick="pushDesk()"><span class="rn">보내</span><span class="rb"><span class="t">파일로 보내기</span><span class="s">예비용</span></span>${CHEV}</button></div><input id="deskfile" type="file" accept="application/json,.json" hidden onchange="var f=this.files&&this.files[0];if(f){var r=new FileReader();r.onload=function(){pullDesk(String(r.result||''))};r.readAsText(f)}this.value=''">
-  <div class="next"><div class="btns">${go_(false,pq,'문제',allQ,'')}${go_(true,pc,'카드',allC,' soft')}</div></div>`,'dock');
+  <div class="next"><div class="btns">${go_(false,pq,'문제',allQ,'')}${go_(true,pc,'짧은 카드',easyC,' soft')}</div></div>`,'dock');
 }
 matchMedia('(min-width:900px)').addEventListener('change',()=>{if(view==='home')home()});
 function subject(id){
@@ -1250,7 +1262,7 @@ function subject(id){
   paint(`<button class="back" onclick="go('home')">${BACK}홈</button>
   <div class="mts">${meter('문제',t)}${meter('카드',k)}</div>${tallyTable(t,k)}
   <div class="list">
-    ${r('cards','카드 한 판',`용어와 요점 ${k.total}장 · 외움 ${k.known}`,`start(cids(DATA.subjects[${id-1}]))`)}
+    ${r('cards','짧은 카드',`용어·숫자만 · 긴 카드는 카드 탭`,`start(cids(DATA.subjects[${id-1}]).filter(easyCard))`)}
     ${ct?r('calc','계산 문제',`종이가 있을 때 · ${ct.total}문제 · 외움 ${ct.known}`,`start(qids(DATA.subjects[${id-1}],isCalc))`):''}
     ${r('core','핵심정리',s.secs.length+'절',`open_('coreToc',[${id}])`)}
     ${r('cheat','치트시트','한 장에 모아 보기',`open_('cheat',[${id}])`)}
@@ -1352,27 +1364,51 @@ function showSheet(still){
 const explainRest=q=>{const L=q.explain.split('\n');return md((/정답:/.test(L[0])?L.slice(1):L).join('\n'))};
 let last=null;
 const label=id=>{const{q,c}=ITEMS[id];return q?inline(q.body.split('\n')[0]):c.kind==='용어'?inline(c.f):cov(inline(c.f),true)};
+// 틀린 문제와 같은 절의 짧은 카드만. 없으면 그 과목의 짧은 카드 몇 장.
+function missCards(ids){
+  const hit=[],seen=new Set();
+  for(const id of ids){
+    const sid=ITEMS[id].sid,secI=lookup(id);
+    const title=secI==null?'':DATA.subjects[sid-1].secs[secI].title;
+    for(const cid of easyC()){
+      if(seen.has(cid))continue;
+      const c=ITEMS[cid].c;
+      if(c.sid!==sid)continue;
+      if((c.sec&&title.startsWith(c.sec))||(c.ch&&title&&(title.includes(c.ch)||c.ch.includes(title.slice(0,8))))){seen.add(cid);hit.push(cid)}
+    }
+  }
+  if(hit.length)return mix(hit).slice(0,SET);
+  const subs=new Set(ids.map(id=>ITEMS[id].sid));
+  return mix(easyC().filter(cid=>subs.has(ITEMS[cid].c.sid))).slice(0,6);
+}
 function fin(){
   if(!last)return home();
   view='home';
   const{n,right,miss,card}=last,t=todaySets(),q=today('q'),k=today('c'),full=q.n+k.n>0&&!(q.left+k.left),u=card?'장':'문제';
   head(full?'오늘 몫을 다 했습니다':'한 판 끝',t?`오늘 ${t}판째`:'','');
+  const more=!card&&miss.length
+    ?`<button class="btn main" onclick='start(missCards(${JSON.stringify(miss)}),true)'>틀린 곳만 카드</button><button class="btn soft" onclick="start(allQ())">문제 한 판 더</button>`
+    :card
+    ?`<button class="btn soft" onclick="start(easyC())">짧은 카드 더</button>`
+    :`<button class="btn main" onclick="start(allQ())">문제 한 판 더</button>`;
   paint(`<div class="res">${goalRing(q,k)}<div class="t">${n}${u} 중 ${right}${u} ${card?'앎':'맞힘'}</div>
     <p class="cap">${miss.length?`틀린 ${miss.length}${card?'장은':'문제는'} 내일부터 다시 나옵니다.`:'모두 며칠 뒤에 다시 물어봅니다.'}</p></div>
   ${miss.length?`<h2 class="sec">다시 볼 것</h2><div class="list">`+miss.map(id=>{const s=lookup(id),x=ITEMS[id];
     return `<button class="row" ${s===null?'disabled':`onclick="open_('coreRead',[${x.sid},${s}])"`}><span class="rb"><span class="mt">${label(id)}</span><span class="s">${x.q&&!(x.q.type==='OX')?'정답 '+inline(x.q.answer):x.q?'정답 '+esc(x.q.answer.trim()[0]):x.c.kind+' 카드'}</span></span>${s===null?'':CHEV}</button>`}).join('')+'</div>':''}
-  <div class="next"><div class="btns"><button class="btn main" onclick="start(${card?'allC()':'allQ()'})">한 판 더</button><button class="btn soft" onclick="go('home')">그만</button></div></div>`,'dock');
+  <div class="next"><div class="btns">${more}<button class="btn ghost" onclick="go('home')">그만</button></div></div>`,'dock');
 }
 
 function cards(){
   view='cards';
-  const all=allC(),t=tally(all);
-  head('카드','가려진 곳을 떠올리고 넘기기',all.length+'장');
+  const all=allC(),easy=easyC(),t=tally(all),te=tally(easy);
+  head('카드','하루 몫은 짧은 용어·숫자만',easy.length+'장');
   const W=all.filter(i=>i[0]==='w'),K=all.filter(i=>i[0]==='k'),w=tally(W),k=tally(K);
-  paint(`<div class="list"><button class="row" onclick="start(allC().filter(i=>i[0]==='w'))"><span class="rb"><span class="t">용어</span><span class="s">헷갈리는 말의 뜻과 차이 · ${w.total}장 · 외움 ${w.known}</span>${bar2(w)}</span>${CHEV}</button>
-    <button class="row" onclick="start(allC().filter(i=>i[0]==='k'))"><span class="rb"><span class="t">요점</span><span class="s">치트시트의 외울 곳을 가린 카드 · ${k.total}장 · 외움 ${k.known}</span>${bar2(k)}</span>${CHEV}</button></div>
+  paint(`<p class="cap">긴 요점은 아래에 따로 있습니다. 오늘 몫에는 넣지 않습니다.</p>
+  <div class="list"><button class="row" onclick="start(easyC())"><span class="rb"><span class="t">짧은 카드</span><span class="s">용어·숫자 ${te.total}장 · 외움 ${te.known}</span>${bar2(te)}</span>${CHEV}</button>
+    <button class="row" onclick="start(allC().filter(i=>i[0]==='w'))"><span class="rb"><span class="t">용어 전체</span><span class="s">헷갈리는 말의 뜻과 차이 · ${w.total}장 · 외움 ${w.known}</span>${bar2(w)}</span>${CHEV}</button>
+    <button class="row" onclick="start(allC().filter(i=>i[0]==='k'))"><span class="rb"><span class="t">요점 전체</span><span class="s">치트시트의 외울 곳을 가린 카드 · ${k.total}장 · 외움 ${k.known}</span>${bar2(k)}</span>${CHEV}</button></div>
   <h2 class="sec">과목별 한 판</h2><div class="list">`+DATA.subjects.map(s=>{const t=tally(cids(s));return row(s.id,s.name,`${t.total}장 · 외움 ${t.known}`,`start(cids(DATA.subjects[${s.id-1}]))`,bar2(t))}).join('')+`</div>
-  <div class="next"><div class="btns"><button class="btn main" onclick="start(allC())">카드 한 판 <small>${Math.min(SET,all.length)}장</small></button></div></div>`,'dock');
+  <div class="next"><div class="btns"><button class="btn main" onclick="start(easyC())">짧은 카드 한 판 <small>${Math.min(SET,easy.length)}장</small></button></div></div>`,'dock');
 }
 function wrong(){
   view='wrong';
