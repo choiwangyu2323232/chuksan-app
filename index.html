@@ -280,6 +280,10 @@ body.reading h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path
 .choice.wrong .cn{background:var(--wrong);color:#fff}
 .choice.wrong .tag{color:var(--wrong)}
 .choice.dim{border-color:var(--line);color:var(--muted)}
+.pair{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+.pair p{margin:0;padding:14px 16px;border:1.5px solid var(--edge);border-radius:var(--r2);background:var(--field);font-size:var(--f3);line-height:1.55}
+.typeform{display:flex;gap:8px}
+.typein{flex:1;min-width:0;border:1.5px solid var(--edge);border-radius:var(--r2);background:var(--bg);padding:14px 16px;font-size:var(--f3)}
 .ox{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ox .choice{flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:104px;margin:0;padding:12px}
 .ox .ct{flex:none;font-size:36px;font-weight:800;line-height:1.1}
@@ -1032,7 +1036,7 @@ const cids=s=>CARDS[s.id].map(c=>c.id);
 for(const c of[store.cur,store.hold])if(c&&c.q){
   const kids=id=>!ITEMS[id]&&SPLIT[id]?SPLIT[id].map((p,i)=>id+'.'+(i+1)):[id],now=c.q[c.pos];
   if(now&&kids(now[0]).length>1)c.a=null;
-  c.q=c.q.flatMap((e,i)=>{const k=i<c.pos?[e[0]]:kids(e[0]);if(!e[1])c.n+=k.length-1;return k.map(id=>[id,e[1]])});
+  c.q=c.q.flatMap((e,i)=>{const k=i<c.pos?[e[0]]:kids(e[0]);if(!e[1])c.n+=k.length-1;return k.map(id=>[id,e[1],e[2]||null])});
   c.miss=(c.miss||[]).flatMap(id=>{const k=kids(id);c.n+=k.length-1;return k});
 }
 // 문제마다 풀이에 적힌 절 번호로 핵심정리의 그 절을 찾는다
@@ -1271,7 +1275,7 @@ function start(ids,exact){
   if(!q.length)return;
   // 풀던 문제 판은 카드를 시작해도 남고, 카드 판도 문제를 시작해도 남는다
   store.hold=paused(!q.every(isCard))||null;
-  store.cur={q:q.map(id=>[id,0]),pos:0,n:q.length,right:0,miss:[],a:null};save();open_('play');
+  store.cur={q:q.map(id=>[id,0,exact==='alt'?altSpec(ITEMS[id]&&ITEMS[id].q):null]),pos:0,n:q.length,right:0,miss:[],a:null};save();open_('play');
 }
 function bodyHtml(q){
   const L=q.body.split('\n'),rest=L.slice(1).join('\n').trim();
@@ -1288,18 +1292,46 @@ function mark(b,right,mine){
 const cov=(h,open)=>h.split(COVER).join(`<span class="cov${open?' open':''}" onclick="this.classList.add('open')">`).split(COVER_).join('</span>');
 const rightOf=q=>q.type==='OX'?(q.answer.trim()[0]==='O'?'O':'X'):CIRC.findIndex(c=>q.answer.startsWith(c));
 const isPick=q=>q.type==='OX'||(q.type==='객관식'&&q.choices.length===4);
+// 틀린 객관식이 다시 나올 때는 정답과 다른 보기 하나만 남긴다. 묻는 말과 정답이 바뀐다.
+function stemKind(body){
+  const h=body.split('\n')[0];
+  if(/옳지\s*않|틀린|아닌|잘못/.test(h))return 'false';
+  if(/옳은|올바른|맞는/.test(h))return 'true';
+  return 'other';
+}
+function altSpec(q){
+  if(!q||q.type!=='객관식'||!q.choices||q.choices.length!==4)return null;
+  const r=rightOf(q);if(typeof r!=='number'||r<0)return null;
+  const idxs=[0,1,2,3].filter(i=>i!==r);
+  return{d:idxs[Math.floor(Math.random()*idxs.length)],s:Math.random()<0.5?1:0};
+}
+const normAns=s=>plain(s).replace(/&nbsp;/g,' ').replace(/[①②③④]/g,'').replace(/[\s\-–—−_/.,，·ㆍ:：()（）"'“”‘’]/g,'').toLowerCase();
+const sameAns=(input,ans)=>!!normAns(input)&&normAns(input)===normAns(ans);
+function makeVariant(q,spec){
+  const r=rightOf(q),A=q.choices[r],B=q.choices[spec.d];
+  const pair=spec.s?[{t:B,hit:1},{t:A,hit:0}]:[{t:A,hit:0},{t:B,hit:1}];
+  const kind=stemKind(q.body);
+  const ask=kind==='false'?'다음 중 옳은 것은?':kind==='true'?'다음 중 옳지 않은 것은?':'위 문제의 답이 아닌 것은?';
+  return{kind,ask,pair,ansAt:pair.findIndex(x=>x.hit),ansText:B,typein:plain(A).trim().length<=32&&plain(B).trim().length<=32};
+}
 function play(){
   const c=store.cur;if(!c||!c.q||!c.q[c.pos]||!ITEMS[c.q[c.pos][0]]){store.cur=null;save();return home()}
   view='';
-  const[id,re]=c.q[c.pos],{q,c:card,sid}=ITEMS[id],s=DATA.subjects[sid-1],left=c.q.length-c.pos;
+  const[id,re,alt]=c.q[c.pos],{q,c:card,sid}=ITEMS[id],s=DATA.subjects[sid-1],left=c.q.length-c.pos;
   head('한 판','','');
   let h=`<div class="ptop"><button class="px" aria-label="그만하고 나가기" onclick="go('home')">${NO}</button>${bar(c.pos/c.q.length*100,'qprog')}<b>${left}<small>개 남음</small></b></div>
-  <div class="qmeta">${re?'<span class="tchip">아까 틀린 것</span>':''}<b>${s.name}</b><span>${card?card.kind+' 카드':esc(q.type)}</span></div>`;
+  <div class="qmeta">${re?'<span class="tchip">아까 틀린 것</span>':''}<b>${s.name}</b><span>${card?card.kind+' 카드':alt?'다른 물음':esc(q.type)}</span></div>`;
   if(card){
     const pair=card.kind==='용어',two=/ \/ /.test(card.f);
     h+=`<div class="card">${pair?`<p class="ask">${two?'무엇이 다른가?':'무슨 뜻인가?'}</p><h2 class="term">${inline(card.f).split(' / ').join('<br>')}</h2>`
       :`<p class="ask">${inline(card.ch)}</p><div class="cloze md">${cov(inline(card.f),false)}</div>`}</div>`;
     h+=`<div class="pa"><button class="btn" onclick="reveal()">답 보기</button></div>`;
+  }else if(alt&&q.type==='객관식'){
+    const v=makeVariant(q,alt);
+    h+=(v.kind==='other'?bodyHtml(q):'')+`<h2 class="qbody">${esc(v.ask)}</h2><div class="pa" id="ans">`;
+    if(v.typein)h+=`<div class="pair">${v.pair.map(p=>`<p>${inline(p.t)}</p>`).join('')}</div><form class="typeform" onsubmit="typed(this.a.value);return false"><input name="a" class="typein" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="둘 중 답을 입력" aria-label="답"><button class="btn" type="submit">확인</button></form>`;
+    else h+=v.pair.map((p,i)=>`<button class="choice" data-v="${i}" onclick="answer(${i})"><span class="cn">${i+1}</span><span class="ct">${inline(p.t)}</span><span class="tag"></span></button>`).join('');
+    h+='</div>';
   }else{
     h+=bodyHtml(q)+'<div class="pa" id="ans">';
     if(q.type==='OX')h+=`<div class="ox">${['O','X'].map(v=>`<button class="choice" data-v="${v}" onclick="answer('${v}')"><span class="ct">${v}</span><span class="tag"></span></button>`).join('')}</div>`;
@@ -1313,16 +1345,26 @@ function play(){
 }
 function answer(v){
   const c=store.cur;if(c.a)return;
-  const[id,re]=c.q[c.pos],ok=rightOf(ITEMS[id].q)===v;
+  const[id,re,alt]=c.q[c.pos],q=ITEMS[id].q;
+  const ok=alt&&q&&q.type==='객관식'?v===makeVariant(q,alt).ansAt:rightOf(q)===v;
   c.a={v,ok};settle(id,re,ok);save();showSheet();
+}
+function typed(v){
+  const c=store.cur;if(!c||c.a)return;
+  const[id,re]=c.q[c.pos],q=ITEMS[id].q,variant=makeVariant(q,c.q[c.pos][2]);
+  if(!normAns(v))return;
+  c.a={v,ok:sameAns(v,variant.ansText),typed:String(v)};settle(id,re,c.a.ok);save();showSheet();
 }
 function reveal(){const c=store.cur;if(c.a)return;c.a={self:1};save();showSheet()}
 function settle(id,re,ok){
   const c=store.cur;
   grade(id,ok,re);
   if(!re)ok?c.right++:c.miss.push(id);
-  // 틀린 것은 이 판 끝에 다시 나온다. 끝없이 돌지 않게 두 번까지만.
-  if(!ok&&re<2)c.q.push([id,re+1]);
+  // 틀린 객관식은 판 끝에 다른 물음으로 한 번 더. 그다음도 틀리면 원래 문제로 한 번만 더.
+  if(!ok&&re<2){
+    const cur=c.q[c.pos],q=ITEMS[id].q;
+    c.q.push([id,re+1,cur[2]?null:altSpec(q)]);
+  }
 }
 function selfGrade(ok){const c=store.cur,[id,re]=c.q[c.pos];settle(id,re,ok);step()}
 function step(){
@@ -1343,11 +1385,20 @@ function showSheet(still){
     h+=`<div class="btns">${sec===null?'':`<button class="btn ghost ico" aria-label="핵심정리에서 보기" onclick="open_('look',[${sid},${sec}])">${ic(ICONS.core)}</button>`}
       <button class="btn ghost" onclick="selfGrade(false)">몰랐음</button><button class="btn" onclick="selfGrade(true)">알았음</button></div>`;
   }else{
+    const alt=c.q[c.pos][2];
+    if(alt&&q&&q.type==='객관식'){
+      const v=makeVariant(q,alt);
+      document.querySelectorAll('.choice').forEach(b=>mark(b,b.dataset.v===String(v.ansAt),b.dataset.v===String(a.v)));
+      h=`<div class="verdict ${a.ok?'ok':'no'}"><span class="o">${a.ok?OK:NO}</span>${a.ok?'맞았습니다':'틀렸습니다'}</div>
+        <div class="scroll">${a.ok?'':`<p class="al"><small>정답</small>${inline(v.ansText)}</p>${a.typed?`<p class="al"><small>입력</small>${esc(a.typed)}</p>`:''}`}${explainRest(q)}</div>
+        <div class="btns">${see}<button class="btn main" onclick="step()">계속</button></div>`;
+    }else{
     const r=rightOf(q);
     document.querySelectorAll('.choice').forEach(b=>mark(b,b.dataset.v===String(r),b.dataset.v===String(a.v)));
     h=`<div class="verdict ${a.ok?'ok':'no'}"><span class="o">${a.ok?OK:NO}</span>${a.ok?'맞았습니다':'틀렸습니다'}</div>
       <div class="scroll">${a.ok?'':`<p class="al"><small>정답</small>${inline(q.answer)}</p>`}${explainRest(q)}</div>
       <div class="btns">${see}<button class="btn main" onclick="step()">계속</button></div>`;
+    }
   }
   const el=$('#sheet');el.className=still?'on still':'on'+(a.self?'':a.ok?' ok':' no');if(still&&!a.self)el.className+=a.ok?' ok':' no';
   el.innerHTML=h;fitTables();
@@ -1382,7 +1433,7 @@ function fin(){
   const{n,right,miss,card}=last,t=todaySets(),q=today('q'),full=!card&&q.n>0&&!q.left,u=card?'장':'문제';
   head(full?'오늘 몫을 다 했습니다':'한 판 끝',t?`오늘 ${t}판째`:'','');
   const more=!card&&miss.length
-    ?`<button class="btn main" onclick='start(${JSON.stringify(miss)},true)'>틀린 문제 다시</button><button class="btn soft" onclick="start(allQ())">문제 한 판 더</button>`
+    ?`<button class="btn main" onclick='start(${JSON.stringify(miss)},"alt")'>틀린 문제 다시</button><button class="btn soft" onclick="start(allQ())">문제 한 판 더</button>`
     :card
     ?`<button class="btn soft" onclick="start(easyC())">카드 더</button>`
     :`<button class="btn main" onclick="start(allQ())">문제 한 판 더</button>`;
