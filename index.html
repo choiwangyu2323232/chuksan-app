@@ -1288,8 +1288,10 @@ function home(){
   if(kept)$('.pixel-canvas').replaceWith(kept.canvas);
   if(!farm)return;
   farm.update(fields());
-  // 문제 한 판을 마치고 홈에 처음 돌아왔을 때 한 번만 떨어뜨린다
-  if(last&&!last.card&&last!==fed){fed=last;farm.triggerDrop()}
+  // 문제 한 판을 마치고 홈에 처음 돌아왔을 때 하나 떨어뜨린다. 오늘 몫을 다 채웠으면 그날 한 번은 쏟아진다
+  const back=last&&!last.card&&last!==fed;if(back)fed=last;
+  if(cheered()!==dayKey()&&(q.n?!q.left:back&&!q.due))cheer(farm);
+  else if(back)farm.triggerDrop();
 }
 /* ── 목장 ── 엔진은 pixelFarm.js. 여기서는 넘겨줄 값만 만든다 */
 const FARM=[['breeding','육종'],['repro','번식'],['large','대가축'],['small','중소'],['feed','사료']];
@@ -1314,6 +1316,16 @@ function turn(){
 }
 setInterval(turn,20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)turn()});
+// 오늘 몫을 다 채운 날의 보상. 봤다는 표시는 외운 기록과 섞이지 않게 따로 적는다
+let cheerDay='';
+function cheered(){try{return localStorage.getItem('chuksan-cheer')||cheerDay}catch(e){return cheerDay}}
+function cheer(f){
+  cheerDay=dayKey();try{localStorage.setItem('chuksan-cheer',cheerDay)}catch(e){}
+  const go=(ms,fn)=>setTimeout(()=>{if(farm===f)fn()},ms);
+  for(let i=0;i<18;i++)go(i*140,()=>f.triggerDrop());
+  // 동물이 없는 사료를 맨 뒤에 불러 노란 칸은 남기지 않고 뛰게만 한다
+  for(let i=0;i<4;i++)go(i*900,()=>FARM.forEach(x=>f.highlightSubject(x[0])));
+}
 function pasture(){
   const canvas=$('.pixel-canvas');
   if(!window.mountPixelFarm||!canvas.getContext||!canvas.getContext('2d'))return null;
