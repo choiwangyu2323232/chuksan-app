@@ -62,8 +62,6 @@ h2.sec small{font-size:var(--f5);color:var(--muted);font-weight:400;letter-spaci
 .cap{margin:0;font-size:var(--f5);color:var(--muted)}
 
 /* 홈: 진도 고리 + D-day */
-.hero{border:1.5px solid var(--ink);border-radius:var(--r3);padding:20px}
-.hero-t{display:flex;align-items:center;gap:20px}
 .ring{position:relative;width:112px;height:112px;flex:none}
 .ring svg{display:block;width:100%;height:100%}
 .ring .tr{stroke:var(--track)}
@@ -72,16 +70,9 @@ h2.sec small{font-size:var(--f5);color:var(--muted);font-weight:400;letter-spaci
 .ring-in .n{font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.03em}
 .ring-in .n span{font-size:var(--f4);font-weight:700;color:var(--muted);letter-spacing:0}
 .ring-in small{font-size:var(--f5);color:var(--muted);margin-top:2px}
-.dd{min-width:0}
-.dd .k{font-size:var(--f5);color:var(--muted)}
-.dd .v{font-size:40px;font-weight:800;line-height:1.15;letter-spacing:-.04em}
-.dd .s{font-size:var(--f5);color:var(--muted);margin-top:2px}
 .tip{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:14px 16px;border-radius:var(--r2);background:var(--field);font-size:var(--f4)}
 .tip b{font-weight:700}
 .tip span{margin-left:auto;color:var(--muted);font-size:var(--f5);white-space:nowrap}
-.tip.redo{padding:4px 4px 4px 16px;gap:4px;min-height:52px}
-.tip.redo b{margin-right:auto}
-.redo button{flex:none;min-height:44px;padding:0 12px;border:0;border-radius:var(--r1);background:none;font-size:var(--f4);font-weight:700;color:var(--accent-ink);white-space:nowrap}
 /* 홈: 문제와 카드의 진도를 한 줄씩 */
 .tally{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:20px;border-top:1px solid var(--line)}
 .tally th,.tally td{padding:0 0 0 14px;text-align:left}
@@ -136,7 +127,7 @@ h2.sec small{font-size:var(--f5);color:var(--muted);font-weight:400;letter-spaci
   .tabbar button:hover:where(:not(.on)) span{background:var(--field)}
 }
 .btn:active:not(:disabled),.choice:active:not(:disabled){transform:scale(.98)}
-.btn.ghost:active,.row:active,.back:active,.toc button:active,.jump button:active,summary:active,.redo button:active,.px:active{background:var(--press)}
+.btn.ghost:active,.row:active,.back:active,.toc button:active,.jump button:active,summary:active,.crops button:active,.pick button:active,.px:active{background:var(--press)}
 .btn:not(.ghost):not(.soft):active:not(:disabled){background:var(--accent-ink)}
 
 /* 빈 화면 */
@@ -347,7 +338,6 @@ h2.sec+.tally{margin:8px 0 0;border-bottom:1px solid var(--line)}
 h2.sec+.tally tbody tr:last-child>*{padding-bottom:12px}
 .tally td small{font-size:var(--f5);font-weight:500;color:var(--muted);letter-spacing:0}
 .say{margin-top:12px}
-.sdays{margin:-16px 0 16px}
 .mts .meter{font-size:var(--f4);grid-template-columns:auto minmax(0,1fr) 74px}
 .mts .meter b{color:var(--ink)}
 .mts+.tally{margin-top:16px}
@@ -413,6 +403,39 @@ body.look .next{margin-top:auto;bottom:0;padding-bottom:calc(16px + var(--safe))
 .dock main{flex:1;display:flex;flex-direction:column}
 .dock main>*{flex:none}.dock .next{margin-top:auto}
 .back+.bar2{margin-bottom:12px}
+/* 폰 홈: 위 상자, 목장, 단추. 제목은 읽어 주는 기능에만 남긴다 */
+.ranch .wrap{max-width:462px;padding-top:calc(14px + env(safe-area-inset-top))}
+.ranch header{margin-bottom:8px}
+.ranch h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.hero{border:1.5px solid var(--ink);border-radius:var(--r2);padding:12px 16px}
+.duo{display:flex;justify-content:space-between;gap:12px}
+.duo>div{min-width:0}
+.duo>div+div{text-align:right}
+.duo b{display:block;font-size:var(--f1);font-weight:800;line-height:1.25;letter-spacing:-.03em;white-space:nowrap}
+.duo b small{font-size:var(--f4);font-weight:700;color:var(--muted);letter-spacing:0}
+.duo span{display:block;font-size:var(--f5);color:var(--muted);white-space:nowrap}
+.hero .bar{height:6px;border-radius:3px;margin:8px 0}
+.facts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;font-size:var(--f5);color:var(--muted)}
+.facts b{color:var(--ink);font-weight:700}
+.plot{position:relative;width:100%;margin-top:12px;aspect-ratio:184/135;border-radius:var(--r2);overflow:hidden;background:var(--field)}
+/* 뒤에 적은 값이 이긴다. pixelated를 마지막에 두어야 어느 폰에서나 또렷하다 */
+canvas.pixel-canvas{image-rendering:-moz-crisp-edges;image-rendering:-webkit-crisp-edges;image-rendering:crisp-edges;image-rendering:pixelated;display:block;width:100%;height:100%}
+/* 화면이 낮은 폰에서는 빈 하늘 위쪽만 조금 가려 단추까지 한 화면에 담는다. 그림의 비율은 그대로다 */
+.plot{max-height:max(206px,calc(100svh - 452px - env(safe-area-inset-top) - var(--safe)))}
+.plot .pixel-canvas{position:absolute;left:0;bottom:0;height:auto;aspect-ratio:184/135}
+.crops{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
+.crops button{min-height:48px;padding:0 6px;border:1.5px solid var(--line);border-radius:var(--r1);background:var(--bg);font-size:var(--f5);font-weight:700;line-height:1.4;white-space:nowrap;transition:background-color .12s,border-color .12s}
+.crops .bar2{margin-top:5px;height:5px}
+.crops [aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;margin-top:4px}
+.pick>div,.pick button{min-width:0;min-height:48px;padding:0;border:0;background:none;text-align:left;line-height:1.4}
+.pick>div{display:flex;flex-direction:column;justify-content:center}
+.pick .ic{width:16px;height:16px}
+.pick b{display:flex;align-items:center;gap:2px;font-size:var(--f4);font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.pick small{display:block;font-size:var(--f5);color:var(--muted);white-space:nowrap}
+.pick button b{color:var(--accent-ink)}
+.ranch .next{margin-top:auto;padding-top:12px}
+.ranch .btn.ghost{flex:0 0 auto}
 .board{display:grid;gap:12px;margin-top:12px}
 .paper{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
 .paper-h{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;border:0;background:transparent;text-align:left;padding:0 0 8px}
@@ -449,6 +472,7 @@ body.look .next{margin-top:auto;bottom:0;padding-bottom:calc(16px + var(--safe))
 </div>
 <nav class="tabbar" id="nav" aria-label="화면"></nav>
 <script src="data.js"></script>
+<script src="pixelFarm.js"></script>
 <script>
 const $=s=>document.querySelector(s), app=$('#app');
 // 자료를 못 받으면 빈 화면 대신 까닭과 할 일을 보인다
@@ -479,7 +503,7 @@ async function runLink(){
     const res=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:String(cfg.code).trim(),book:{done:store.done||{},card:store.card||{},days:store.days||[],day:store.day||null,plan:store.plan||null}})});
     if(!res.ok)return;
     applyBook(await res.json());
-    if(typeof view!=='undefined'&&view==='home')home();
+    if(typeof here!=='undefined')again();
   }catch(e){}
 }
 function askLink(){
@@ -489,7 +513,7 @@ function askLink(){
   const url=prompt('책상 주소. 공개한 사이트 주소를 그대로 붙여 넣으세요.',cur.url||'');
   if(!url)return;
   localStorage.setItem('chuksan-link',JSON.stringify({code:code.trim(),url:url.trim()}));
-  runLink().then(()=>{ if(view==='home')home() });
+  runLink().then(again);
 }
 
 function pullDesk(text){
@@ -499,7 +523,7 @@ function pullDesk(text){
   const take=(map,add)=>{for(const k in (add||{})){const n=add[k],o=map[k];if(!n||typeof n!=='object')continue;if(!o||(n.t||0)>=(o.t||0))map[k]=Object.assign({},o,n)}};
   take(store.done,inc.done);take(store.card,inc.card);
   if(Array.isArray(inc.days))store.days=[...new Set([].concat(store.days||[],inc.days))];
-  save();alert('책상 기록을 가져왔습니다.');home();
+  save();alert('책상 기록을 가져왔습니다.');again();
 }
 function pushDesk(){
   const a=document.createElement('a');
@@ -1140,14 +1164,18 @@ let shown=0;
 addEventListener('click',e=>{if(e.timeStamp-shown<300){e.preventDefault();e.stopPropagation()}},true);
 // 화면이 바뀌면 제목으로 초점을 옮긴다. 화면을 읽어 주는 기능과 키보드가 새 화면의 처음에서 이어진다
 function aim(el){if(el){el.tabIndex=-1;el.focus({preventScroll:true})}}
+// 지금 떠 있는 화면. 책상과 기록을 맞춘 뒤에는 숫자가 있는 두 화면만 다시 그린다. 끝 화면이나 과목 화면을 홈으로 밀어내지 않는다
+let here='',farm=null;
+function again(){if(here==='home')home();else if(here==='record')record()}
 function paint(h,cls){
+  here='';if(farm){farm.stop();farm=null}
   document.body.className=cls||'';app.innerHTML=h;nav();fitTables();
   aim($(cls==='play'?'.qbody,.card':'#htitle'));shown=performance.now();
 }
 
 
 /* 이동: 안드로이드 뒤로가기로 앞 화면과 보던 자리로 돌아간다 */
-const SCREENS={home,subject,play,fin,look,cards,wrong,find,coreToc,coreRead,cheat};
+const SCREENS={home,record,subject,play,fin,look,cards,wrong,find,coreToc,coreRead,cheat};
 function nav(){
   $('#nav').innerHTML=VIEWS.map(([v,l])=>
     `<button class="${view===v?'on':''}" onclick="go('${v}')"${view===v?' aria-current="page"':''}><span>${ic(ICONS[v])}</span>${l}</button>`).join('');
@@ -1223,7 +1251,7 @@ const tallyTable=(T,C)=>{
 function home(){
   view='home';
   const until=t=>gap(t,day0()),d=until(EXAM.day),a=until(EXAM.apply),z=until(EXAM.applyEnd),now=new Date();
-  const q=today('q'),k=today('c'),pq=paused(false),pc=paused(true);
+  const q=today('q'),pq=paused(false);
   const go_=(k,p,name,ids,cls)=>{
     if(p)return `<button class="btn two${cls}" onclick="resume(${k})">${name} 이어서<small>${p.pos+1} / ${p.q.length}</small></button>`;
     const n=compose(ids());
@@ -1238,21 +1266,81 @@ function home(){
     }).join('');
     paint(`<p class="cap">시험까지 ${dtxt(d)} · ${EXAM.when}</p><div class="board">${board}</div>
     <div class="next"><div class="btns">${go_(false,pq,'문제',allQ,'')}</div></div>`,'dock');
-    return;
+    here='home';return;
   }
+  // 다시 그릴 때는 돌고 있던 목장을 그대로 옮겨 담는다. 새로 붙이면 동물이 처음 자리로 튄다
+  const kept=here==='home'&&farm;if(kept)farm=null;else crop=0;
   head('축산기사 필기',EXAM.name,when);
-  const apply=a>0?['원서접수까지 '+dtxt(a),EXAM.applyWhen]:z>=0?['지금 원서접수 중',z?`마감 ${dtxt(z)}`:'오늘 마감']:null;
+  const late=q.late?`밀린 것 ${q.late}`:'',part=x=>x.filter(Boolean).join(' · ');
   const sd=store.days.length,run=streak();
-  paint(`${sd?`<p class="cap sdays">공부한 날 ${sd}일${run?` · 연속 ${run}일`:''}</p>`:''}<section class="hero"><div class="hero-t">${goalRing(q)}<div class="dd"><div class="k">시험까지</div><div class="v">${dtxt(d)}</div><div class="s">${EXAM.when}</div></div></div>
-    ${todayTable(q)}</section>
-  ${pq?`<div class="tip redo"><b>새로 시작하려면</b><button onclick="start(allQ())">문제 새 판</button></div>`:''}
-  ${apply?`<p class="tip"><b>${apply[0]}</b><span>${apply[1]}</span></p>`:''}
+  const apply=a>0?`원서접수 <b>${dtxt(a)}</b>`:z>0?`원서접수 중 <b>마감 ${dtxt(z)}</b>`:z===0?'원서접수 <b>오늘 마감</b>':'';
+  const p=q.n?Math.floor((q.n-q.left)/q.n*100):q.due?0:100;
+  paint(`<section class="hero"><div class="duo"><div><b>${dtxt(d)}</b><span>${EXAM.when}</span></div>
+    <div>${q.n?`<b><small>오늘 </small>${q.done}<small> / ${q.n}</small></b><span>${part([late,q.left?`남은 판 ${q.runs}`:'오늘 몫 끝'])}</span>`
+      :`<b><small>복습할 것 </small>${q.due}</b><span>${part([late,q.T.fresh?'오늘은 새 문제 없음':'한 번씩 다 봄'])}</span>`}</div></div>
+    ${bar(p)}<div class="facts"><span>${run?`<b>${run}일</b> 연속 · `:''}${sd?`공부한 날 ${sd}일`:''}</span><span>${apply}</span></div></section>
+  <div class="plot"><canvas class="pixel-canvas" width="184" height="135" role="img" aria-label="픽셀 목장. 과목마다 외운 문제가 늘면 동물과 건물이 늘어납니다"></canvas></div>
+  <div class="crops">${DATA.subjects.map(s=>{const t=tally(qids(s));return `<button aria-pressed="${crop===s.id}" aria-label="${s.name}, 외움 ${t.known}, 외우는 중 ${t.learning}, 전체 ${t.total}" onclick="pick(${s.id})">${FARM[s.id-1][1]}${bar2(t)}</button>`}).join('')}</div>
+  <div class="pick" id="pick" aria-live="polite">${picked()}</div>
+  <div class="next"><div class="btns">${pq?'<button class="btn ghost" onclick="start(allQ())">새 판</button>':''}${go_(false,pq,'문제',allQ,'')}</div></div>`,'dock ranch');
+  here='home';
+  farm=kept||pasture();
+  if(kept)$('.pixel-canvas').replaceWith(kept.canvas);
+  if(!farm)return;
+  farm.update(fields(q));
+  // 문제 한 판을 마치고 홈에 처음 돌아왔을 때 한 번만 떨어뜨린다
+  if(last&&!last.card&&last!==fed){fed=last;farm.triggerDrop()}
+}
+/* ── 목장 ── 엔진은 pixelFarm.js. 여기서는 넘겨줄 값만 만든다 */
+const FARM=[['breeding','육종'],['repro','번식'],['large','대가축'],['small','중소'],['feed','사료']];
+let crop=0,fed=null;
+// 외움은 며칠 뒤 다시 맞혀야 되므로 그대로 넘기면 한 달 가까이 목장이 빈다.
+// 외우는 중을 절반으로 치고 제곱근으로 펴서 처음에 빨리, 뒤로 갈수록 천천히 차게 한다. 목장에만 쓰는 값이라 화면에는 숫자로 내지 않는다
+const grown=t=>t.total?Math.sqrt((t.known+t.learning/2)/t.total)*100:0;
+// 하늘은 오늘 몫을 따라간다. 새로 볼 것이 없는 날은 복습할 것이 다 없어져야 밤이 된다
+const sky=q=>q.n?[q.left?Math.min(q.done,q.n-1):q.n,q.n]:[q.due?Math.min(todaySets(),2):3,3];
+function fields(q){
+  const[todayDone,todayTarget]=sky(q);
+  return{todayDone,todayTarget,subjects:Object.fromEntries(DATA.subjects.map((s,i)=>[FARM[i][0],grown(tally(qids(s)))]))};
+}
+function pasture(){
+  const canvas=$('.pixel-canvas');
+  if(!window.mountPixelFarm||!canvas.getContext||!canvas.getContext('2d'))return null;
+  const f=mountPixelFarm(canvas,fields(today('q')));
+  return{...f,canvas,stop:f.destroy};
+}
+function picked(){
+  const more=`<button onclick="open_('record')"><b>과목과 진도${CHEV}</b></button>`;
+  if(crop){
+    const s=DATA.subjects[crop-1],t=tally(qids(s));
+    return `<button onclick="open_('subject',[${crop}])"><b>${s.name}${CHEV}</b><small>외움 ${t.known} · 외우는 중 ${t.learning} / ${t.total}</small></button>${more}`;
+  }
+  const q=today('q'),[n,of]=sky(q),m=window.getSkyMeta?getSkyMeta(n,of):{};
+  const[at,say]=m.isNight?['밤 목장',q.n?'오늘 몫을 다 했습니다':'복습까지 끝났습니다']
+    :m.isSunset?['노을 목장',q.n?`${q.runs}판 남았습니다`:'복습이 남았습니다']
+    :n>=Math.ceil(of*.3)?['낮 목장',q.n?'순항 중입니다':'복습이 남았습니다']
+    :['아침 목장',n?'순항 중입니다':'첫 판을 기다립니다'];
+  return `<div><b>${at}</b><small>${say}</small></div>${more}`;
+}
+function pick(i){
+  crop=crop===i?0:i;
+  document.querySelectorAll('.crops button').forEach((b,n)=>b.setAttribute('aria-pressed',crop===n+1));
+  $('#pick').innerHTML=picked();
+  if(crop&&farm)farm.highlightSubject(FARM[i-1][0]);
+}
+// 홈에서 옮겨 온 것: 오늘 표, 진도, 과목, 책상
+function record(){
+  view='home';
+  const q=today('q');
+  head('과목과 진도',EXAM.name,'');
+  paint(`<button class="back" onclick="go('home')">${BACK}홈</button>
+  <h2 class="sec">오늘 몫</h2>${todayTable(q)}
   <h2 class="sec">진도</h2>${tallyTable(q.T,tally(allC()))}
   <h2 class="sec">과목 <small>외움 / 전체</small></h2>${LEGEND}<div class="list">`+DATA.subjects.map(s=>row(s.id,s.name,meter('문제',tally(qids(s)))+meter('카드',tally(cids(s))),`open_('subject',[${s.id}])`)).join('')+`</div>
-  <h2 class="sec">책상</h2><div class="list"><button class="row" onclick="askLink()"><span class="rn">자동</span><span class="rb"><span class="t">${linkCfg()?'책상이랑 맞춰 두는 중':'책상이랑 자동으로 맞추기'}</span><span class="s">${linkCfg()?linkCfg().code:'코드와 책상 주소를 한 번만 넣습니다'}</span></span>${CHEV}</button><button class="row" onclick="document.getElementById('deskfile').click()"><span class="rn">파일</span><span class="rb"><span class="t">파일로 가져오기</span><span class="s">예비용</span></span>${CHEV}</button><button class="row" onclick="pushDesk()"><span class="rn">보내</span><span class="rb"><span class="t">파일로 보내기</span><span class="s">예비용</span></span>${CHEV}</button></div><input id="deskfile" type="file" accept="application/json,.json" hidden onchange="var f=this.files&&this.files[0];if(f){var r=new FileReader();r.onload=function(){pullDesk(String(r.result||''))};r.readAsText(f)}this.value=''">
-  <div class="next"><div class="btns">${go_(false,pq,'문제',allQ,'')}</div></div>`,'dock');
+  <h2 class="sec">책상</h2><div class="list"><button class="row" onclick="askLink()"><span class="rn">자동</span><span class="rb"><span class="t">${linkCfg()?'책상이랑 맞춰 두는 중':'책상이랑 자동으로 맞추기'}</span><span class="s">${linkCfg()?linkCfg().code:'코드와 책상 주소를 한 번만 넣습니다'}</span></span>${CHEV}</button><button class="row" onclick="document.getElementById('deskfile').click()"><span class="rn">파일</span><span class="rb"><span class="t">파일로 가져오기</span><span class="s">예비용</span></span>${CHEV}</button><button class="row" onclick="pushDesk()"><span class="rn">보내</span><span class="rb"><span class="t">파일로 보내기</span><span class="s">예비용</span></span>${CHEV}</button></div><input id="deskfile" type="file" accept="application/json,.json" hidden onchange="var f=this.files&&this.files[0];if(f){var r=new FileReader();r.onload=function(){pullDesk(String(r.result||''))};r.readAsText(f)}this.value=''">`);
+  here='record';
 }
-matchMedia('(min-width:900px)').addEventListener('change',()=>{if(view==='home')home()});
+matchMedia('(min-width:900px)').addEventListener('change',again);
 function subject(id){
   view='home';
   const s=DATA.subjects[id-1],t=tally(qids(s)),k=tally(cids(s)),calc=qids(s,isCalc),ct=calc.length?tally(calc):null;
