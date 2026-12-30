@@ -522,16 +522,23 @@ function cleanRec(r){
   if(r.c)o.c=1;return o;
 }
 function applyBook(book){
-  let changed=0;
+  let changed=0,before=0;
+  const t0=day0(),todo=new Set(allQ());
   const take=(map,add)=>{for(const k of Object.keys(add||{})){
     const n=/^[0-9a-z][\w.-]{0,23}$/i.test(k)?cleanRec(add[k]):null,o=Object.hasOwn(map,k)?map[k]:null;
     if(!n)continue;
     if(n.c){if(o&&n.t>=o.t){delete map[k];changed++}}
-    else if(!o||wins(n,o)){map[k]=n;changed++}
+    else if(!o||wins(n,o)){if(!o&&n.t<t0&&todo.has(k))before++;map[k]=n;changed++}
   }};
   take(store.done,book.done);take(store.card,book.card);
   const days=new Set(store.days);
   for(const d of Array.isArray(book.days)?book.days:[])if(/^20\d\d-\d{1,2}-\d{1,2}$/.test(d)&&!days.has(d)){days.add(d);changed++}
+  // 다른 기기에서 어제까지 푼 것은 오늘 한 것이 아니다. 오늘 몫을 그것까지 본 상태에서 시작한 것으로 바로잡는다
+  const p=store.plan;
+  if(before&&p&&p.q&&p.d===t0){
+    const q=p.q,left=gap(p.s<=EXAM.last?EXAM.last:EXAM.day-DAY,t0)+1;
+    q.f=Math.max(0,q.f-before);q.l=Math.min(q.f,Math.max(0,q.l-before));q.n=left>0?Math.ceil((q.f-q.l)/left):0;
+  }
   if(changed){store.days=[...days];try{localStorage.setItem('chuksan',JSON.stringify(store))}catch(e){}}
   return changed;
 }
