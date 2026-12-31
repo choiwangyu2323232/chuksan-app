@@ -399,6 +399,32 @@ body.look .next{margin-top:auto;bottom:0;padding-bottom:calc(16px + var(--safe))
 .dock .wrap{padding-bottom:calc(var(--tab) + 14px + var(--safe))}
 .dock .next::after{content:"";position:absolute;left:0;right:0;top:100%;height:calc(var(--tab) + 14px + var(--safe));background:var(--bg)}
 @media (prefers-reduced-motion:reduce){#sheet.on{animation:none}}
+/* 틀린 문제의 풀이 밑에 붙는 용어 카드. 카드 탭의 카드와 같은 검은 테두리 */
+.tie{margin-top:16px;border:1.5px solid var(--ink);border-radius:var(--r2);padding:12px 16px;transform-origin:50% 0;animation:deal .36s .26s cubic-bezier(.2,.8,.3,1) both}
+.still .tie{animation:none}
+.tie p{margin:0;font-size:16px;line-height:1.55;color:var(--body)}
+.tie .ask{margin:0 0 6px;font-size:var(--f5);color:var(--accent-ink)}
+.tie p+p+p{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.tie b{margin-right:8px;color:var(--ink)}
+.tie .hit b{color:var(--accent-ink)}
+@keyframes deal{from{opacity:0;transform:perspective(700px) rotateX(-70deg)}}
+/* 요점 훑기: 카드 뒤에 다음 장이 겹쳐 보인다 */
+.deck{position:relative;flex:1;display:flex;flex-direction:column;margin:12px 0 10px;cursor:pointer;-webkit-user-select:none;user-select:none}
+.deck::before{content:"";position:absolute;left:14px;right:14px;top:40px;bottom:-8px;border:1.5px solid var(--edge);border-radius:var(--r3);background:var(--bg)}
+.deck.end::before{display:none}
+.deck .card{position:relative;margin:0;background:var(--bg)}
+.deck .card.in{animation:rise .2s ease-out}
+.deck .card.prev{animation:prev .2s ease-out}
+.deck .card.out{position:absolute;inset:0;z-index:1;pointer-events:none;animation:off .22s ease-in both}
+@keyframes rise{from{transform:translateY(8px) scale(.94)}}
+@keyframes prev{from{transform:translateX(-60%) rotate(-5deg);opacity:0}}
+@keyframes off{to{transform:translateX(-112%) rotate(-7deg);opacity:0}}
+.flip .pa .btns{flex-wrap:nowrap}
+.flip .ico{flex:none;width:58px;padding:0}
+.flip .cov{cursor:inherit}
+.flip .cloze{font-size:20px;line-height:1.9}
+.marks{margin-left:auto}
+@media (prefers-reduced-motion:reduce){.tie,.deck .card.in,.deck .card.prev{animation:none}.deck .card.out{display:none}}
 .told .pa{display:none}
 .told .card{margin-bottom:0}
 .t .tchip{margin-left:8px;vertical-align:1px}
@@ -1234,7 +1260,7 @@ function paint(h,cls){
 
 
 /* 이동: 안드로이드 뒤로가기로 앞 화면과 보던 자리로 돌아간다 */
-const SCREENS={home,record,subject,play,fin,look,cards,wrong,find,coreToc,coreRead,cheat};
+const SCREENS={home,record,subject,play,fin,look,cards,skim,flip,wrong,find,coreToc,coreRead,cheat};
 function nav(){
   $('#nav').innerHTML=VIEWS.map(([v,l])=>
     `<button class="${view===v?'on':''}" onclick="go('${v}')"${view===v?' aria-current="page"':''}><span>${ic(ICONS[v])}</span>${l}</button>`).join('');
@@ -1398,6 +1424,8 @@ function picked(){
     const s=DATA.subjects[crop-1],t=tally(qids(s));
     return `<button onclick="open_('subject',[${crop}])"><b>${s.name}${CHEV}</b><small>외움 ${t.known} · 외우는 중 ${t.learning} / ${t.total}</small></button>${more}`;
   }
+  // 시험 2주 전부터는 이 자리에서 요점 훑기를 연다. 남은 판은 위 상자에 있다
+  if(skimTime()){const[n,all]=skimSum();return `<button onclick="open_('skim')"><b>요점 훑기${CHEV}</b><small>빠르게 넘겨 보기 · ${n} / ${all}장</small></button>${more}`}
   // 첫 줄은 시각, 둘째 줄은 오늘 몫
   const t=quota(),q=t.q,up=nextUp(t),at=SKY[sky()][1]+' 목장';
   const say=!t.total?!q.due?'복습까지 끝났습니다':todaySets()?'복습이 남았습니다':'첫 판을 기다립니다'
@@ -1585,14 +1613,14 @@ function showSheet(still){
   if(a.self){
     if(card&&card.kind==='요점'){document.querySelectorAll('.cov').forEach(x=>x.classList.add('open'))}
     h=card?(card.kind==='용어'?`<div class="back2 md">${/ \/ /.test(card.b)?card.b.split(/\s+\/\s+/).map(x=>`<p>${inline(x)}</p>`).join(''):`<p>${inline(card.b)}</p>`}</div>`:'')
-      :`${mine}<div class="shead"><small>정답</small><b>${inline(q.answer)}</b></div><div class="scroll">${explainRest(q)}</div>`;
+      :`${mine}<div class="shead"><small>정답</small><b>${inline(q.answer)}</b></div><div class="scroll">${explainRest(q)}${tieOf(id)}</div>`;
     h+=`<div class="btns">${sec===null?'':`<button class="btn ghost ico" aria-label="핵심정리에서 보기" onclick="open_('look',[${sid},${sec}])">${ic(ICONS.core)}</button>`}
       <button class="btn ghost" onclick="selfGrade(false)">${a.typed?'틀렸음':'몰랐음'}</button><button class="btn" onclick="selfGrade(true)">${a.typed?'맞았음':'알았음'}</button></div>`;
   }else{
     const r=rightOf(q);
     document.querySelectorAll('.choice').forEach(b=>mark(b,b.dataset.v===String(r),b.dataset.v===String(a.v)));
     h=`<div class="verdict ${a.ok?'ok':'no'}"><span class="o">${a.ok?OK:NO}</span>${a.ok?'맞았습니다':'틀렸습니다'}</div>
-      <div class="scroll">${a.typed==null&&a.ok?'':`${mine}<p class="al"><small>정답</small>${inline(renum(q.answer,ord))}</p>`}${explainRest(q,ord,id)}</div>
+      <div class="scroll">${a.typed==null&&a.ok?'':`${mine}<p class="al"><small>정답</small>${inline(renum(q.answer,ord))}</p>`}${explainRest(q,ord,id)}${a.ok?'':tieOf(id)}</div>
       <div class="btns">${see}<button class="btn main" onclick="step()">계속</button></div>`;
   }
   const el=$('#sheet');el.className=still?'on still':'on'+(a.self?'':a.ok?' ok':' no');if(still&&!a.self)el.className+=a.ok?' ok':' no';
@@ -1603,6 +1631,180 @@ function showSheet(still){
   shown=performance.now();
 }
 const explainRest=(q,ord,id)=>{const L=q.explain.split('\n');return md(renum((/정답:/.test(L[0])?L.slice(1):L).join('\n'),ord,id))};
+/* 틀린 문제에 붙일 용어 카드. 카드 번호: 문제 번호들. 문제와 카드를 하나씩 읽고 맞는 것만 적었다.
+   맞는 카드가 없거나 카드가 정답을 되풀이하기만 하는 문제에는 붙이지 않는다. 카드의 외운 기록은 건드리지 않는다. */
+const PAIRS={
+ 'w1-1tmex4m':'1-68',
+ 'w1-16fpsk2':'1-70',
+ 'w1-2x45k1':'1-69',
+ 'w1-1ajeetq':'1-72 1-74',
+ 'w1-18nm7ny':'1-55',
+ 'w1-nxkjnw':'1-75 1-76 1-78 1-79',
+ 'w1-fbensp':'1-77',
+ 'w1-rp8t19':'1-82',
+ 'w1-1ugqt1t':'1-80',
+ 'w1-yu00km':'1-83 1-84 1-91',
+ 'w1-ngwl09':'1-89',
+ 'w1-744r6t':'1-87',
+ 'w1-x9bkxy':'1-6',
+ 'w1-biq2sw':'1-13 1-81',
+ 'w1-1jp5g8n':'1-14',
+ 'w1-kwnoc9':'1-15',
+ 'w1-k181mc':'1-18',
+ 'w1-16t31ej':'1-16',
+ 'w1-78j2dp':'1-52',
+ 'w1-15y68sz':'1-43',
+ 'w1-ofsby2':'1-113 4-29',
+ 'w1-lilxnh':'1-57',
+ 'w1-pmndf':'1-58',
+ 'w1-1lntx6p':'1-59',
+ 'w1-b2kphl':'1-56 1-66 1-67',
+ 'w1-7bxblc':'1-94',
+ 'w1-1uwctpz':'1-95 1-96',
+ 'w1-179blv5':'1-45 1-46 1-49',
+ 'w1-jc30m7':'1-51',
+ 'w1-a5gh0x':'1-101',
+ 'w1-37631w':'1-102',
+ 'w1-1npzc9o':'1-99 3-50',
+ 'w1-lc9vyk':'1-24',
+ 'w1-1jt0zzj':'1-71',
+ 'w1-1ss4h3f':'1-121',
+ 'w1-6qa8nn':'1-3',
+ 'w1-c0d4xj':'1-21 1-23',
+ 'w1-nq12cy':'1-29 1-30 1-31',
+ 'w1-142scop':'1-41',
+ 'w1-1kuku11':'1-44',
+ 'w1-1a3zc7n':'1-114 1-115 1-116',
+ 'w1-pehz8h':'1-119 1-120',
+ 'w1-7xhacs':'1-126',
+ 'w1-rb8vpm':'1-36 1-37',
+ 'w2-g11p7m':'2-75 2-77',
+ 'w2-s2zxr6':'2-80 2-81',
+ 'w2-ykhq93':'2-85',
+ 'w2-odzpry':'2-83 2-84',
+ 'w2-19wvbl3':'2-50 2-96',
+ 'w2-l6g37e':'2-97',
+ 'w2-nees20':'2-100',
+ 'w2-1b3u0bf':'2-103 2-104',
+ 'w2-kalmaa':'2-15 2-19 2-20 2-70 2-121 2-123 2-125',
+ 'w2-5iqjh6':'2-38 2-54 2-68',
+ 'w2-1y6vsyi':'2-62 2-67 2-79',
+ 'w2-ot8gkz':'2-33 2-48 2-49',
+ 'w2-8qdmkk':'2-51 2-52',
+ 'w2-1re6o9y':'2-69',
+ 'w2-2789xv':'2-12 2-58 2-60',
+ 'w2-wmp1ov':'2-21 2-66 2-120',
+ 'w2-1pavivh':'2-106',
+ 'w2-yy57ln':'2-107',
+ 'w2-1ir93u4':'2-27',
+ 'w2-nlpko7':'2-17',
+ 'w2-16bze80':'2-115 2-116',
+ 'w2-1dk4c9z':'2-10 2-11',
+ 'w2-p6yrau':'2-13',
+ 'w2-kby7ez':'2-22',
+ 'w2-34vlp':'2-30',
+ 'w2-1kbr2ha':'2-39',
+ 'w2-2mxl6h':'2-110',
+ 'w2-pdp3cd':'2-124',
+ 'w2-1i0bxmq':'2-126',
+ 'w3-wa7i8m':'5-183',
+ 'w3-wmymng':'3-58 3-63',
+ 'w3-2qzn93':'3-60 3-61',
+ 'w3-2crqk8':'3-65',
+ 'w3-1o7tb6k':'3-66',
+ 'w3-q3okki':'3-72 3-73 3-81',
+ 'w3-13mqzma':'3-124',
+ 'w3-1rilxzq':'3-91',
+ 'w3-2ehn25':'3-86',
+ 'w3-376azj':'3-92',
+ 'w3-1dt8mwb':'3-77 3-80',
+ 'w3-qi02z5':'3-129 3-131 4-104',
+ 'w3-1yaahhg':'3-130',
+ 'w3-19077n4':'3-54 3-108 3-109 3-110',
+ 'w3-3769sj':'3-16 3-17',
+ 'w3-1ixswgh':'3-53',
+ 'w3-sg7tor':'3-85 3-88 3-90',
+ 'w3-b1hbfw':'3-94',
+ 'w3-2fadg8':'3-105 4-61',
+ 'w3-3oergq':'3-127 3-128',
+ 'w4-cttkop':'4-5 4-6',
+ 'w4-sd8d5l':'4-40',
+ 'w4-kr92qd':'4-43 4-44',
+ 'w4-1ymg7qv':'4-72',
+ 'w4-1bzzz9h':'4-97',
+ 'w4-1uvbiv':'4-28',
+ 'w4-ej6pw2':'4-25',
+ 'w4-1uomwsy':'4-17 4-18 4-19',
+ 'w4-1km9ivv':'4-77',
+ 'w4-376e8t':'4-63 4-64',
+ 'w4-6ewzvq':'4-67',
+ 'w4-1qxy5lj':'4-65 4-68',
+ 'w4-1p17nof':'4-57 4-58',
+ 'w4-nlwn8x':'4-37',
+ 'w4-1xaw0xn':'4-105',
+ 'w4-1ymo3pv':'4-33',
+ 'w4-17cn9u3':'4-74 4-75',
+ 'w4-2vi201':'4-100',
+ 'w5-yxeij2':'5-7 5-15',
+ 'w5-1g2cw07':'5-143 5-162',
+ 'w5-34ppim':'5-5',
+ 'w5-1urnv9n':'3-6 3-7 3-12 5-10 5-11 5-16 5-166 5-173 5-186',
+ 'w5-byb3w6':'4-3 4-10 5-13 5-18',
+ 'w5-18ptg46':'5-12 5-58',
+ 'w5-1cbcg8':'4-9 5-20 5-21',
+ 'w5-yl3ydd':'5-25',
+ 'w5-1csjorn':'5-194',
+ 'w5-9la8eo':'5-39 5-153 5-154',
+ 'w5-v650n6':'5-35 5-106 5-107 5-155',
+ 'w5-15hbd3q':'5-57',
+ 'w5-10qji6q':'5-49',
+ 'w5-n9knv7':'5-79 5-109 5-110 5-113 5-135',
+ 'w5-dbn1tv':'5-82 5-93 5-112 5-114 5-115 5-128',
+ 'w5-7q973t':'5-88 5-111 5-116 5-121',
+ 'w5-147anxe':'5-64',
+ 'w5-1h98a7e':'5-63 5-68',
+ 'w5-rtemm1':'5-125',
+ 'w5-1bz7chx':'5-176',
+ 'w5-vmc4xu':'5-175',
+ 'w5-rquxqm':'5-178',
+ 'w5-1ykg4v3':'5-181',
+ 'w5-xfugz9':'5-171 5-191',
+ 'w5-16qnqcl':'5-199',
+ 'w5-bk27bd':'5-130',
+ 'w5-94fhyq':'5-139 5-144 5-145',
+ 'w5-376lt3':'5-148',
+ 'w5-1dwpwuo':'5-164 5-165',
+ 'w5-ovg2r0':'5-46',
+ 'w5-1xkaa5l':'5-17',
+ 'w5-1xxp8bh':'5-98 5-99',
+ 'w5-1ri7car':'5-84',
+ 'w5-w3pw6u':'5-96 5-105',
+ 'w5-vb1xq2':'5-74',
+};
+const TIE={};for(const c in PAIRS)PAIRS[c].split(' ').forEach(q=>TIE[q]=c);
+// 말마다 뜻을 한 줄씩. 뜻 앞에 되풀이된 이름은 뗀다. 말과 뜻의 수가 안 맞으면 이름을 첫 줄에, 뜻을 그대로 아래에 적는다
+function tieRows(c){
+  const nm=t=>plain(inline(t)).replace(/\([^)]*\)/g,'').replace(/\s/g,''),f=c.f.split(' / ');
+  let b=c.b.split(/\s+\/\s+/);
+  // 괄호 안의 「 / 」에서 잘못 잘렸으면 나눈 것으로 치지 않는다
+  const cut=b.length===f.length&&b.every(x=>x.split('(').length===x.split(')').length);
+  if(!cut)b=c.b.split(/\.\s+| · (?=[^·:]{1,10}:)/);
+  if(f.length===1)return[[c.f,c.b]];
+  if(b.length!==f.length)return[[c.f,'']].concat(b.map(x=>['',x]));
+  const rows=f.map((t,i)=>{
+    const m=b[i].match(/^(.{1,20}?)(?:\s*[=:]\s*|[은는] )/),k=m&&nm(m[1]);
+    return m&&k&&(nm(t).includes(k)||t.includes(k))?[t,b[i].slice(m[0].length),1]:[t,b[i],0];
+  });
+  // 「. 」이나 「 · 」로 나눈 것은 줄마다 제 이름으로 시작할 때만 믿는다
+  return cut||rows.every(r=>r[2])?rows:[[c.f,'']].concat(b.map(x=>['',x]));
+}
+function tieOf(id){
+  const x=ITEMS[TIE[id]];if(!x||!x.c)return'';
+  const rows=tieRows(x.c),name=t=>plain(inline(t)).replace(/\([^)]*\)|^[①-④]/g,'').trim(),ans=name(ITEMS[id].q.answer);
+  // 정답이 짝 가운데 하나면 그 말만 녹색으로
+  const hit=rows.filter(r=>r[0]&&ans.startsWith(name(r[0]))&&ans.length<name(r[0]).length+2);
+  return `<div class="tie"><p class="ask">${/ \/ /.test(x.c.f)?'헷갈리는 짝':'용어 카드'}</p>${rows.map(r=>`<p${rows.length>1&&hit.length===1&&hit[0]===r?' class="hit"':''}>${r[0]?`<b>${inline(r[0])}</b>`:''}${inline(r[1])}</p>`).join('')}</div>`;
+}
 let last=null;
 const label=id=>{const{q,c}=ITEMS[id];return q?inline(q.body.split('\n')[0]):c.kind==='용어'?inline(c.f):cov(inline(c.f),true)};
 // 틀린 문제와 같은 절의 짧은 카드만. 없으면 그 과목의 짧은 카드 몇 장.
@@ -1644,13 +1846,96 @@ function cards(){
   view='cards';
   const all=allC(),easy=easyC(),t=tally(all),te=tally(easy);
   head('카드','오늘 몫에는 없습니다',all.length+'장');
-  const W=all.filter(i=>i[0]==='w'),K=all.filter(i=>i[0]==='k'),w=tally(W),k=tally(K);
+  const W=all.filter(i=>i[0]==='w'),K=all.filter(i=>i[0]==='k'),w=tally(W),k=tally(K),[sn,sa]=skimSum();
   paint(`<p class="cap">하루 공부는 문제입니다. 카드는 여기서만 고릅니다.</p>
   <div class="list"><button class="row" onclick="start(easyC())"><span class="rb"><span class="t">짧은 카드</span><span class="s">용어·숫자 ${te.total}장 · 외움 ${te.known}</span>${bar2(te)}</span>${CHEV}</button>
     <button class="row" onclick="start(allC().filter(i=>i[0]==='w'))"><span class="rb"><span class="t">용어 전체</span><span class="s">헷갈리는 말의 뜻과 차이 · ${w.total}장 · 외움 ${w.known}</span>${bar2(w)}</span>${CHEV}</button>
-    <button class="row" onclick="start(allC().filter(i=>i[0]==='k'))"><span class="rb"><span class="t">요점 전체</span><span class="s">치트시트의 외울 곳을 가린 카드 · ${k.total}장 · 외움 ${k.known}</span>${bar2(k)}</span>${CHEV}</button></div>
+    <button class="row" onclick="start(allC().filter(i=>i[0]==='k'))"><span class="rb"><span class="t">요점 전체</span><span class="s">치트시트의 외울 곳을 가린 카드 · ${k.total}장 · 외움 ${k.known}</span>${bar2(k)}</span>${CHEV}</button>
+    <button class="row" onclick="open_('skim')"><span class="rb"><span class="t">요점 훑기</span><span class="s">시험 앞에 차례로 빠르게 넘겨 보기 · 본 것 ${sn} / ${sa}</span>${bar(sn/sa*100)}</span>${CHEV}</button></div>
   <h2 class="sec">과목별 한 판</h2><div class="list">`+DATA.subjects.map(s=>{const t=tally(cids(s));return row(s.id,s.name,`${t.total}장 · 외움 ${t.known}`,`start(cids(DATA.subjects[${s.id-1}]))`,bar2(t))}).join('')+`</div>
   <div class="next"><div class="btns"><button class="btn main" onclick="start(easyC())">짧은 카드 한 판 <small>${Math.min(SET,easy.length)}장</small></button></div></div>`,'dock');
+}
+/* ── 요점 훑기 ── 시험 앞에 요점 카드를 치트시트 차례로 빠르게 넘겨 본다.
+   어디까지 봤는지와 헷갈린 것만 store.skim에 적는다. 외운 기록(store.card)과 오늘 몫은 건드리지 않는다. */
+const SKIM_DAYS=14, SKIM_SET=30;
+const skimTime=()=>gap(EXAM.day,day0())<=SKIM_DAYS;
+const points=sid=>{const a=CARDS[sid].filter(c=>c.kind==='요점'),ch=[...new Set(a.map(c=>c.ch))];return a.slice().sort((x,y)=>ch.indexOf(x.ch)-ch.indexOf(y.ch)).map(c=>c.id)};
+const skimOf=()=>{const z=store.skim;return z&&z.at&&Array.isArray(z.hard)?z:(store.skim={at:{},hard:[]})};
+const skimAt=sid=>Math.min(points(sid).length,skimOf().at[sid]||0);
+const skimSum=()=>DATA.subjects.reduce((r,s)=>[r[0]+skimAt(s.id),r[1]+points(s.id).length],[0,0]);
+function skim(){
+  view='cards';
+  const[n,all]=skimSum(),hard=skimOf().hard.filter(i=>ITEMS[i]),d=gap(EXAM.day,day0());
+  head('요점 훑기',d>=0?'시험까지 '+dtxt(d):'',all+'장');
+  paint(`<button class="back" onclick="go('cards')">${BACK}카드</button>
+  <p class="cap">가린 곳을 떠올리고 카드를 누르면 열립니다. 한 번 더 누르면 다음 장입니다. 외운 기록과 오늘 몫은 그대로입니다.</p>
+  ${hard.length?`<h2 class="sec">헷갈린 것</h2><div class="list"><button class="row" onclick="skimGo('x')"><span class="rb"><span class="t">다시 넘겨 보기</span><span class="s">${hard.length}장 · 알게 된 것은 여기서 빠집니다</span></span>${CHEV}</button></div>`:''}
+  <h2 class="sec">과목 <small>본 것 / 전체</small></h2><div class="list">`+DATA.subjects.map(s=>{const a=skimAt(s.id),b=points(s.id).length;return row(s.id,s.name,`${a} / ${b}장`,`skimGo(${s.id})`,bar(a/b*100))}).join('')+`</div>
+  <div class="next"><div class="btns"><button class="btn main" onclick="skimGo(0)">${n===all?'처음부터 다시':n?'이어서 넘기기':'넘겨 보기'} <small>${n===all?SKIM_SET:Math.min(SKIM_SET,all-n)}장</small></button></div></div>`,'dock');
+}
+// w: 과목 번호, 0은 다섯 과목을 이어서, 'x'는 헷갈린 것. 다 본 과목을 다시 고르면 처음부터
+let deal=null;
+function skimGo(w,replace){
+  const z=skimOf();
+  if(w!=='x'){const ss=w?[w]:DATA.subjects.map(s=>s.id);if(ss.every(s=>skimAt(s)===points(s).length))ss.forEach(s=>z.at[s]=0)}
+  save();deal=null;open_('flip',[w],replace);
+}
+function dealt(w){
+  const ids=w==='x'?skimOf().hard.filter(i=>ITEMS[i]):(w?[w]:DATA.subjects.map(s=>s.id)).flatMap(s=>points(s).slice(skimAt(s)));
+  return{w,ids:ids.slice(0,SKIM_SET),pos:0,open:false,marks:[]};
+}
+const skimCard=(id,c='')=>`<div class="card ${c}"><p class="ask">${inline(ITEMS[id].c.ch)}</p><div class="cloze md">${cov(inline(ITEMS[id].c.f),false)}</div></div>`;
+function flip(w){
+  if(!deal||deal.w!==w)deal=dealt(w);
+  if(!deal.ids.length)return skim();
+  if(deal.pos>=deal.ids.length)return skimEnd();
+  view='';
+  head('요점 훑기','','');
+  $('.wrap').style.setProperty('--sheet','0px');
+  paint(`<div class="ptop"><button class="px" aria-label="그만하고 나가기" onclick="history.back()">${NO}</button>${bar(0,'qprog')}<b><span id="left"></span><small>장 남음</small></b></div>
+  <div class="qmeta" id="from"></div><div class="deck" onclick="skimTap()">${skimCard(deal.ids[deal.pos])}</div><div class="pa"><div class="btns" id="skimbtn"></div></div>`,'play flip');
+  deal.open=false;skimBar();
+}
+function skimBar(){
+  const{ids,pos,open,marks,w}=deal,s=DATA.subjects[ITEMS[ids[pos]].sid-1];
+  $('.qprog i').style.width=pos/ids.length*100+'%';$('#left').textContent=ids.length-pos;
+  $('#from').innerHTML=`<b>${s.name}</b><span>${w==='x'?'헷갈린 것':'요점 카드'}</span>${marks.length?`<span class="tchip marks">헷갈림 ${marks.length}</span>`:''}`;
+  $('.deck').classList.toggle('end',pos===ids.length-1);
+  $('#skimbtn').innerHTML=`<button class="btn ghost ico" aria-label="앞 장으로" onclick="skimMove(-1)"${pos?'':' disabled'}>${BACK}</button>${open
+    ?'<button class="btn ghost" onclick="skimMark()">헷갈림</button><button class="btn" onclick="skimTap()">다음</button>':'<button class="btn" onclick="skimTap()">답 보기</button>'}`;
+}
+// 카드든 큰 단추든 한 번 누르면 열리고, 한 번 더 누르면 넘어간다
+function skimTap(){
+  if(!deal.open){deal.open=true;document.querySelectorAll('.deck .card:not(.out) .cov').forEach(x=>x.classList.add('open'));return skimBar()}
+  const id=deal.ids[deal.pos],z=skimOf();
+  if(deal.w==='x')z.hard=z.hard.filter(i=>i!==id);
+  skimMove(1);
+}
+function skimMark(){
+  const id=deal.ids[deal.pos],z=skimOf();
+  if(!z.hard.includes(id))z.hard.push(id);
+  if(!deal.marks.includes(id))deal.marks.push(id);
+  skimMove(1);
+}
+function skimMove(n){
+  const z=skimOf(),id=deal.ids[deal.pos],sid=ITEMS[id].sid,old=$('.deck .card:not(.out)');
+  if(n>0&&deal.w!=='x')z.at[sid]=Math.max(skimAt(sid),points(sid).indexOf(id)+1);
+  deal.pos+=n;deal.open=false;save();
+  if(deal.pos>=deal.ids.length)return skimEnd();
+  if(n>0){old.classList.add('out');old.setAttribute('aria-hidden','true');setTimeout(()=>old.remove(),220)}else old.remove();
+  $('.deck').insertAdjacentHTML('beforeend',skimCard(deal.ids[deal.pos],n>0?'in':'prev'));
+  skimBar();
+}
+function skimEnd(){
+  view='cards';
+  const{ids,marks,w}=deal,[n,all]=skimSum(),p=Math.floor(n/all*100),k=skimOf().hard.filter(i=>ITEMS[i]).length;
+  const rest=w==='x'?k:w?points(w).length-skimAt(w):all-n;
+  head('요점 훑기','','');
+  const again=marks.length||w==='x'&&k?`<button class="btn main" onclick="skimGo('x',true)">헷갈린 ${k}장 다시</button>`:'';
+  const more=rest&&w!=='x'?`<button class="btn ${again?'soft':'main'}" onclick="skimGo(${w},true)">다음 ${Math.min(SKIM_SET,rest)}장</button>`:'';
+  paint(`<div class="res">${ring(p,`${p}<span>%</span>`,'본 요점',`요점 ${all}장 가운데 ${n}장을 봤습니다`)}<div class="t">${ids.length}장 넘겨 봄</div>
+    <p class="cap">${marks.length?`헷갈린 ${marks.length}장은 따로 모아 두었습니다.`:w==='x'&&!k?'헷갈린 것을 모두 풀었습니다.':'헷갈린 것이 없습니다.'}</p></div>
+  <div class="next"><div class="btns">${again}${more}<button class="btn ghost" onclick="history.back()">그만</button></div></div>`,'dock');
 }
 function wrong(){
   view='wrong';
