@@ -566,10 +566,12 @@ function paintProps(ctx, look, s) {
   }
 
   if (s.large >= 15) {
-    ctx.fillStyle = `rgba(16,30,34,${look.shade * 0.8})`; ctx.fillRect(34 - lit * 2, y0, 84, 1); 
-    for (let x = 34; x <= 116; x += 10) { box('#8A5230', x, y0 - 7, 2, 7); box('#C08552', bright(x, 2), y0 - 7, 1, 6); box('#E0AC74', x, y0 - 8, 2, 1); box('#5F3519', x, y0 - 1, 2, 1); }
-    [5, 2].forEach(d => { for (let x = 36; x < 116; x++) if ((x - 34) % 10 > 1) { box('#B97846', x, y0 - d - 1, 1, 1); box((x * 7) % 11 === 0 ? '#5F3519' : '#8A5230', x, y0 - d, 1, 1); } });
-    for (let x = 35; x < 118; x += 5) box(hash(x) > 0.5 ? '#7ABB5A' : '#529447', x, y0 - 2, 1, 2);
+    ctx.fillStyle = `rgba(16,30,34,${look.shade * 0.8})`; 
+    // 천막이 서 있는 동안에는 울타리가 천막 앞에서 끝난다
+    const end = s.large < 45 ? 74 : 116; ctx.fillRect(34 - lit * 2, y0, end - 32, 1); 
+    for (let x = 34; x <= end; x += 10) { box('#8A5230', x, y0 - 7, 2, 7); box('#C08552', bright(x, 2), y0 - 7, 1, 6); box('#E0AC74', x, y0 - 8, 2, 1); box('#5F3519', x, y0 - 1, 2, 1); }
+    [5, 2].forEach(d => { for (let x = 36; x < end; x++) if ((x - 34) % 10 > 1) { box('#B97846', x, y0 - d - 1, 1, 1); box((x * 7) % 11 === 0 ? '#5F3519' : '#8A5230', x, y0 - d, 1, 1); } });
+    for (let x = 35; x < end + 2; x += 5) box(hash(x) > 0.5 ? '#7ABB5A' : '#529447', x, y0 - 2, 1, 2);
   }
 
   if (s.feed >= 50) {
@@ -732,7 +734,7 @@ function mountPixelFarm(canvas, initialConfig = {}) {
   // 모닥불이 있을 때 뒷줄 동물은 불과 통나무 자리로 들어가지 않는다
   const edgeX = a => (a.yOffset < 10 && (state.subjects.large < 45 || getSkyMeta(state.todayDone, state.todayTarget).isNight) ? 43 : 14);
   // 서는 줄. 가까운 줄일수록 앞이라, 같은 자리에 와도 덩어리로 뭉치지 않는다
-  const LANE = { 'hanwoo-1': 5, 'hanwoo-2': 13, 'holstein-1': 10, 'calf-1': 16, 'piglet-1': 8, 'chick-1': 17, 'chick-2': 13, 'hen-1': 1, 'pig-1': 15, 'hen-2': 4 };
+  const LANE = { 'hanwoo-1': 5, 'hanwoo-2': 13, 'holstein-1': 10, 'calf-1': 16, 'piglet-1': 13, 'chick-1': 17, 'chick-2': 16, 'hen-1': 9, 'pig-1': 14, 'hen-2': 4 };
   function syncAnimals() {
     const s = state.subjects;
     const desired = [];
@@ -746,7 +748,7 @@ function mountPixelFarm(canvas, initialConfig = {}) {
       desired.push({ key: 'chick-2', type: 'chick', subject: 'repro', homeX: 156 });
     }
     if (s.small >= 20)    desired.push({ key: 'hen-1', type: 'hen', subject: 'small', homeX: 132 });
-    if (s.small >= 65)    desired.push({ key: 'pig-1', type: 'pig', subject: 'small', homeX: 104 });
+    if (s.small >= 65)    desired.push({ key: 'pig-1', type: 'pig', subject: 'small', homeX: 96 });
     if (s.small >= 85)    desired.push({ key: 'hen-2', type: 'hen', subject: 'small', homeX: 156 });
 
     const existing = new Map(animals.map(a => [a.key, a]));
