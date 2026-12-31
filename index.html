@@ -1409,6 +1409,8 @@ const isPick=q=>q.type==='OX'||(q.type==='객관식'&&q.choices.length===4);
    정답 번호는 원래 자리와 이 판에서 바로 앞에 나온 자리를 모두 피한다.
    순서는 판의 넷째 칸에 적어 두어, 풀다 나갔다 와도 그대로다. 답은 늘 원래 번호로 적는다. */
 const missed=id=>{const r=recOf(id);return !!r&&(!r.ok||r.x>0)};
+// 끝 화면과 오답 목록에는 보기가 없고 번호도 다시 나올 때 달라지므로, 정답은 번호 없이 글만 보인다
+const answerText=q=>q.type==='객관식'?q.answer.replace(/^[①-④]\s*/,''):q.answer;
 const inOrder=o=>Array.isArray(o)&&o.length===4?o:[0,1,2,3];
 function shuffled(id,before){
   const q=ITEMS[id].q;if(!q||q.type!=='객관식'||!isPick(q))return null;
@@ -1575,7 +1577,7 @@ function fin(){
   paint(`<div class="res">${goalRing(q)}<div class="t">${n}${u} 중 ${right}${u} ${card?'앎':'맞힘'}</div>
     <p class="cap">${miss.length?`틀린 ${miss.length}${card?'장은':'문제는'} 내일부터 다시 나옵니다.`:'모두 며칠 뒤에 다시 물어봅니다.'}</p></div>
   ${miss.length?`<h2 class="sec">다시 볼 것</h2><div class="list">`+miss.map(id=>{const s=lookup(id),x=ITEMS[id];
-    return `<button class="row" ${s===null?'disabled':`onclick="open_('coreRead',[${x.sid},${s}])"`}><span class="rb"><span class="mt">${label(id)}</span><span class="s">${x.q&&!(x.q.type==='OX')?'정답 '+inline(x.q.answer):x.q?'정답 '+esc(x.q.answer.trim()[0]):x.c.kind+' 카드'}</span></span>${s===null?'':CHEV}</button>`}).join('')+'</div>':''}
+    return `<button class="row" ${s===null?'disabled':`onclick="open_('coreRead',[${x.sid},${s}])"`}><span class="rb"><span class="mt">${label(id)}</span><span class="s">${x.q&&!(x.q.type==='OX')?'정답 '+inline(answerText(x.q)):x.q?'정답 '+esc(x.q.answer.trim()[0]):x.c.kind+' 카드'}</span></span>${s===null?'':CHEV}</button>`}).join('')+'</div>':''}
   <div class="next"><div class="btns">${more}<button class="btn ghost" onclick="go('home')">그만</button></div></div>`,'dock');
 }
 
@@ -1598,7 +1600,7 @@ function wrong(){
   head('오답','맞힐 때까지 다시 묻는 것',n?n+'개':'');
   paint(n?by.map(({s,q})=>`<h2 class="sec">${s.name} <small>${q.length}개</small></h2><div class="list">`+q.map(q=>{const id=key(s.id,q.n),sec=lookup(id),x=recOf(id).x||1;
       return `<details><summary><span class="rb">${inline(q.body.split('\n')[0])}<span class="s">${esc(q.type)}${x>1?` · <b class="many">${x}번 틀림</b>`:''}</span></span>${CHEV}</summary>
-        <div class="wans"><div class="ansbox"><small>정답</small><span class="a">${inline(q.answer)}</span></div>${explainRest(q)}
+        <div class="wans"><div class="ansbox"><small>정답</small><span class="a">${inline(answerText(q))}</span></div>${explainRest(q)}
         ${sec===null?'':`<button class="btn ghost see2" onclick="open_('coreRead',[${s.id},${sec}])">${ic(ICONS.core)}핵심정리에서 보기</button>`}</div></details>`}).join('')+'</div>').join('')
       +`<div class="next"><div class="btns"><button class="btn main" onclick="startWrong()">오답 한 판 <small>${Math.min(n,SET)}문제</small></button></div></div>`
     :empty(OK,'틀린 문제가 없습니다','한 판을 풀다 틀리면 여기에 모입니다.',`<button class="btn" onclick="start(allQ())">한 판 시작</button>`),n?'dock':'');
