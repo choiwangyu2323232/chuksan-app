@@ -271,10 +271,11 @@ body.reading h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path
 .choice.wrong .cn{background:var(--wrong);color:#fff}
 .choice.wrong .tag{color:var(--wrong)}
 .choice.dim{border-color:var(--line);color:var(--muted)}
-.pair{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
-.pair p{margin:0;padding:14px 16px;border:1.5px solid var(--edge);border-radius:var(--r2);background:var(--field);font-size:var(--f3);line-height:1.55}
-.typeform{display:flex;gap:8px}
-.typein{flex:1;min-width:0;border:1.5px solid var(--edge);border-radius:var(--r2);background:var(--bg);padding:14px 16px;font-size:var(--f3)}
+.typeform{display:flex;flex-direction:column;gap:12px}
+.typein{display:block;width:100%;border:1.5px solid var(--edge);border-radius:var(--r2);background:var(--bg);color:inherit;padding:14px 16px;font:inherit;letter-spacing:inherit;line-height:1.55;resize:none}
+.typein:focus{border-color:var(--accent);outline:3px solid var(--accent);outline-offset:-1.5px}
+.typein::placeholder{color:var(--muted);opacity:1}
+.typeform .btns .ghost{flex:none;width:auto}
 .ox{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ox .choice{flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:104px;margin:0;padding:12px}
 .ox .ct{flex:none;font-size:36px;font-weight:800;line-height:1.1}
@@ -361,8 +362,9 @@ body.look .next{margin-top:auto;bottom:0;padding-bottom:calc(16px + var(--safe))
 .ptop b{font-size:var(--f4);white-space:nowrap;margin-left:4px}.ptop b small{font-size:var(--f5);font-weight:400;color:var(--muted)}
 .pa{margin-top:auto;padding-top:16px}
 .pa .btn{width:100%}
+/* 치는 칸은 물음 바로 아래에 둔다. 바닥에 두면 폰 자판이 가린다 */
+.pa.type{margin-top:0;padding-top:0}
 .pa .choice:last-child{margin-bottom:0}
-.think{text-align:center;margin-bottom:12px}
 #sheet{display:none}
 #sheet.on{
   display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:0;z-index:20;max-width:560px;margin:0 auto;max-height:66vh;max-height:66dvh;
@@ -374,6 +376,7 @@ body.look .next{margin-top:auto;bottom:0;padding-bottom:calc(16px + var(--safe))
 @keyframes up{from{transform:translateY(24px);opacity:0}}
 #sheet .scroll,#sheet .back2{overflow-y:auto;margin-top:12px;min-height:0;overscroll-behavior:contain}
 #sheet .al{margin:0 0 6px;font-size:16px;line-height:1.55;font-weight:700;color:var(--ink)}#sheet .al small,.shead small{display:inline-block;margin-right:8px;font-size:var(--f5);font-weight:400;color:var(--muted)}
+#sheet .mine{font-weight:400;overflow-wrap:anywhere;white-space:pre-line}
 #sheet .md{font-size:16px;line-height:1.65}
 #sheet .btns{margin-top:16px;flex-wrap:nowrap}
 #sheet .see{flex:none}#sheet .ico{flex:none;width:58px;padding:0}
@@ -1060,7 +1063,7 @@ const cids=s=>CARDS[s.id].map(c=>c.id);
 for(const c of[store.cur,store.hold])if(c&&c.q){
   const kids=id=>!ITEMS[id]&&SPLIT[id]?SPLIT[id].map((p,i)=>id+'.'+(i+1)):[id],now=c.q[c.pos];
   if(now&&kids(now[0]).length>1)c.a=null;
-  c.q=c.q.flatMap((e,i)=>{const k=i<c.pos?[e[0]]:kids(e[0]);if(!e[1])c.n+=k.length-1;return k.map(id=>[id,e[1],e[2]||null])});
+  c.q=c.q.flatMap((e,i)=>{const k=i<c.pos?[e[0]]:kids(e[0]);if(!e[1])c.n+=k.length-1;return k.map(id=>[id,...e.slice(1)])});
   c.miss=(c.miss||[]).flatMap(id=>{const k=kids(id);c.n+=k.length-1;return k});
 }
 // 문제마다 풀이에 적힌 절 번호로 핵심정리의 그 절을 찾는다
@@ -1385,7 +1388,7 @@ function start(ids,exact){
   if(!q.length)return;
   // 풀던 문제 판은 카드를 시작해도 남고, 카드 판도 문제를 시작해도 남는다
   store.hold=paused(!q.every(isCard))||null;
-  store.cur={q:q.map(id=>[id,0,exact==='alt'?altSpec(ITEMS[id]&&ITEMS[id].q):null]),pos:0,n:q.length,right:0,miss:[],a:null};save();open_('play');
+  store.cur={q:q.map(id=>[id,0]),pos:0,n:q.length,right:0,miss:[],a:null};save();open_('play');
 }
 function bodyHtml(q){
   const L=q.body.split('\n'),rest=L.slice(1).join('\n').trim();
@@ -1402,51 +1405,79 @@ function mark(b,right,mine){
 const cov=(h,open)=>h.split(COVER).join(`<span class="cov${open?' open':''}" onclick="this.classList.add('open')">`).split(COVER_).join('</span>');
 const rightOf=q=>q.type==='OX'?(q.answer.trim()[0]==='O'?'O':'X'):CIRC.findIndex(c=>q.answer.startsWith(c));
 const isPick=q=>q.type==='OX'||(q.type==='객관식'&&q.choices.length===4);
-// 틀린 객관식이 다시 나올 때는 정답과 다른 보기 하나만 남긴다. 묻는 말과 정답이 바뀐다.
-function stemKind(body){
-  const h=body.split('\n')[0];
-  if(/옳지\s*않|틀린|아닌|잘못/.test(h))return 'false';
-  if(/옳은|올바른|맞는/.test(h))return 'true';
-  return 'other';
+/* 틀린 적이 있는 객관식은 다시 나올 때마다 보기 순서를 섞는다. 번호가 아니라 내용을 외우게 한다.
+   정답 번호는 원래 자리와 이 판에서 바로 앞에 나온 자리를 모두 피한다.
+   순서는 판의 넷째 칸에 적어 두어, 풀다 나갔다 와도 그대로다. 답은 늘 원래 번호로 적는다. */
+const missed=id=>{const r=recOf(id);return !!r&&(!r.ok||r.x>0)};
+const inOrder=o=>Array.isArray(o)&&o.length===4?o:[0,1,2,3];
+function shuffled(id,before){
+  const q=ITEMS[id].q;if(!q||q.type!=='객관식'||!isPick(q))return null;
+  const r=rightOf(q),no=[r,inOrder(before).indexOf(r)];if(r<0)return null;
+  let o;do o=mix([0,1,2,3]);while(no.includes(o.indexOf(r)));
+  return o;
 }
-function altSpec(q){
-  if(!q||q.type!=='객관식'||!q.choices||q.choices.length!==4)return null;
-  const r=rightOf(q);if(typeof r!=='number'||r<0)return null;
-  const idxs=[0,1,2,3].filter(i=>i!==r);
-  return{d:idxs[Math.floor(Math.random()*idxs.length)],s:Math.random()<0.5?1:0};
+// 정답과 풀이에 적힌 보기 번호를 화면의 번호로 바꾼다. 「①~③은」 「②와 ③은」처럼 묶인 것은 차례대로 다시 적고 토씨도 맞춘다
+const JOSA=['은는','이가','을를','과와'],josa=(x,i)=>{const j=JOSA.find(j=>j.includes(x));return j?j[i%2]:x};
+const LISTED=new Set(['3-12','5-80']); // 풀이의 ①~④가 보기 번호가 아니라 제 목록인 문제. 번호를 떼고 쉼표로 잇는다
+function renum(t,o,id){
+  if(!Array.isArray(o))return t;
+  if(LISTED.has(id)){let n=0;return t.replace(/ ?[①-④] /g,()=>n++?', ':' ')}
+  return t.replace(/[①-④](?:(?:~|[과와] )?[①-④])*(?:[은는이가을를과와](?![가-힣]))?/g,m=>{
+    const at=[...m].reduce((a,c,i)=>{const k=CIRC.indexOf(c);if(k<0)return a;for(let j=m[i-1]==='~'?a[a.length-1]+1:k;j<=k;j++)a.push(j);return a},[]).map(k=>o.indexOf(k)).sort();
+    const z=at[at.length-1],tail=m.slice(-1),two=at.length===2&&m.includes(' ');
+    const no=two?CIRC[at[0]]+josa('와',at[0])+' '+CIRC[z]:at.length>2&&m.includes('~')&&z-at[0]===at.length-1?CIRC[at[0]]+'~'+CIRC[z]:at.map(i=>CIRC[i]).join('');
+    return no+(CIRC.includes(tail)?'':josa(tail,z));
+  });
 }
-const normAns=s=>plain(s).replace(/&nbsp;/g,' ').replace(/[①②③④]/g,'').replace(/[\s\-–—−_/.,，·ㆍ:：()（）"'“”‘’]/g,'').toLowerCase();
-const sameAns=(input,ans)=>!!normAns(input)&&normAns(input)===normAns(ans);
-function makeVariant(q,spec){
-  const r=rightOf(q),A=q.choices[r],B=q.choices[spec.d];
-  const pair=spec.s?[{t:B,hit:1},{t:A,hit:0}]:[{t:A,hit:0},{t:B,hit:1}];
-  const kind=stemKind(q.body);
-  const ask=kind==='false'?'다음 중 옳은 것은?':kind==='true'?'다음 중 옳지 않은 것은?':'위 문제의 답이 아닌 것은?';
-  return{kind,ask,pair,ansAt:pair.findIndex(x=>x.hit),ansText:B,typein:plain(A).trim().length<=32&&plain(B).trim().length<=32};
+/* 친 답이 정답과 같은지. 띄어쓰기, 괄호 안 다른 이름, 「약」, 「이다」, 나열 차례는 봐준다.
+   같다고 확실할 때만 true. 나머지는 두 답을 나란히 보여 주고 직접 고르게 한다. */
+const flat=t=>t.replace(/\*\*|`/g,'').replace(/[①-⑤]/g,' ').normalize('NFKC').toLowerCase()
+  .replace(/[−–—]/g,'-').replace(/[∼～]/g,'~').replace(/⁄/g,'/').replace(/μ/g,'u')
+  .replace(/(^|[\s,/(])약\s*(?=\d)/g,'$1').replace(/(\d),(?=\d{3}(?!\d))/g,'$1').replace(/(\d)\s*-\s*(?=\d)/g,'$1~').replace(/(\d)\s*\/\s*(?=\d)/g,'$1\u0004');
+// 소수점, 비(:), 범위(~), 음수, 분수는 뜻이 달라지므로 남긴다
+const bare=t=>t.replace(/(이다|입니다|이에요|예요)\.?\s*$/,'').replace(/(\d)\s*\.\s*(?=\d)/g,'$1\u0001').replace(/(\d)\s*:\s*(?=\d)/g,'$1\u0002').replace(/(^|[^0-9a-z가-힣)])-(?=\d)/g,'$1\u0003')
+  .replace(/[^0-9a-z가-힣~%±+\u0001-\u0004α-ω]/g,'');
+function sameAnswer(q,input){
+  const me=bare(flat(input));if(!me)return false;
+  const ans=flat(plain(inline(q.answer))),forms=[ans],out=ans.replace(/\([^()]*\)/g,' ');
+  forms.push(out);
+  // 「접합자(zygote)」처럼 괄호가 하나뿐이고 그 앞이 한 낱말이면 괄호 안 이름만 적어도 된다
+  const one=ans.trim().match(/^([^(),/·]+)\(([^(),/·]+)\)$/);if(one)forms.push(one[2]);
+  if(forms.some(f=>bare(f)===me))return true;
+  const cutUp=t=>t.replace(/\([^()]*\)/g,' ').replace(/([가-힣)])(?:와|과)\s+/g,'$1,').split(/\s*[,·/\n]\s*|\s+및\s+/).map(bare).filter(Boolean);
+  const A=cutUp(ans),B=cutUp(flat(input));
+  if(A.length>1&&A.length===B.length&&!/각각|순서|차례|→|①/.test(q.body+q.answer)&&A.slice().sort().join('|')===B.slice().sort().join('|'))return true;
+  // 정답이 숫자와 짧은 단위뿐이면 숫자만 적어도 된다
+  const num=t=>t.match(/\u0003?\d+(?:\u0001\d+)?/g)||[],a=bare(out),rest=a.replace(/\u0003?\d+(?:\u0001\d+)?/g,'');
+  return A.every(p=>/\d/.test(p))&&!/[a-z]\d/.test(a)&&!/[~\u0002\u0004]/.test(a)&&rest.length<=5&&/^[\d\u0001\u0003]+$/.test(bare(flat(input).replace(/[,·/\s]+/g,'')))&&num(a).join('|')===(flat(input).split(/[,·/\s]+/).map(bare).filter(Boolean)).join('|');
 }
 function play(){
   const c=store.cur;if(!c||!c.q||!c.q[c.pos]||!ITEMS[c.q[c.pos][0]]){store.cur=null;save();return home()}
   view='';
-  const[id,re,alt]=c.q[c.pos],{q,c:card,sid}=ITEMS[id],s=DATA.subjects[sid-1],left=c.q.length-c.pos;
+  const cur=c.q[c.pos],{q,c:card,sid}=ITEMS[cur[0]],s=DATA.subjects[sid-1],left=c.q.length-c.pos;
+  // 물음을 뒤집어 다시 내던 때에 풀다 만 판: 원래 문제로 되돌리고, 이미 답했으면 맞고 틀림만 잇는다
+  if(cur[2]){cur[2]=null;if(c.a)c.a={v:c.a.ok?rightOf(q):-1,ok:c.a.ok};save()}
+  if(!cur[3]&&!c.a&&(cur[1]||missed(cur[0]))){
+    const was=c.q.slice(0,c.pos).reverse().find(e=>e[0]===cur[0]),o=shuffled(cur[0],was&&was[3]);
+    if(o){cur[2]=null;cur[3]=o;save()}
+  }
+  const[id,re,,ord]=cur;
   head('한 판','','');
   let h=`<div class="ptop"><button class="px" aria-label="그만하고 나가기" onclick="go('home')">${NO}</button>${bar(c.pos/c.q.length*100,'qprog')}<b>${left}<small>개 남음</small></b></div>
-  <div class="qmeta">${re?'<span class="tchip">아까 틀린 것</span>':''}<b>${s.name}</b><span>${card?card.kind+' 카드':alt?'다른 물음':esc(q.type)}</span></div>`;
+  <div class="qmeta">${re?'<span class="tchip">아까 틀린 것</span>':''}<b>${s.name}</b><span>${card?card.kind+' 카드':esc(q.type)}</span></div>`;
   if(card){
     const pair=card.kind==='용어',two=/ \/ /.test(card.f);
     h+=`<div class="card">${pair?`<p class="ask">${two?'무엇이 다른가?':'무슨 뜻인가?'}</p><h2 class="term">${inline(card.f).split(' / ').join('<br>')}</h2>`
       :`<p class="ask">${inline(card.ch)}</p><div class="cloze md">${cov(inline(card.f),false)}</div>`}</div>`;
     h+=`<div class="pa"><button class="btn" onclick="reveal()">답 보기</button></div>`;
-  }else if(alt&&q.type==='객관식'){
-    const v=makeVariant(q,alt);
-    h+=(v.kind==='other'?bodyHtml(q):'')+`<h2 class="qbody">${esc(v.ask)}</h2><div class="pa" id="ans">`;
-    if(v.typein)h+=`<div class="pair">${v.pair.map(p=>`<p>${inline(p.t)}</p>`).join('')}</div><form class="typeform" onsubmit="typed(this.a.value);return false"><input name="a" class="typein" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="둘 중 답을 입력" aria-label="답"><button class="btn" type="submit">확인</button></form>`;
-    else h+=v.pair.map((p,i)=>`<button class="choice" data-v="${i}" onclick="answer(${i})"><span class="cn">${i+1}</span><span class="ct">${inline(p.t)}</span><span class="tag"></span></button>`).join('');
-    h+='</div>';
   }else{
-    h+=bodyHtml(q)+'<div class="pa" id="ans">';
+    h+=bodyHtml(q)+`<div class="pa${isPick(q)?'':' type'}" id="ans">`;
     if(q.type==='OX')h+=`<div class="ox">${['O','X'].map(v=>`<button class="choice" data-v="${v}" onclick="answer('${v}')"><span class="ct">${v}</span><span class="tag"></span></button>`).join('')}</div>`;
-    else if(isPick(q))h+=q.choices.map((x,i)=>`<button class="choice" data-v="${i}" onclick="answer(${i})"><span class="cn">${i+1}</span><span class="ct">${inline(x)}</span><span class="tag"></span></button>`).join('');
-    else h+=`<p class="cap think">머릿속으로 답을 떠올린 뒤 누르세요.</p><button class="btn" onclick="reveal()">답 보기</button>`;
+    else if(isPick(q))h+=inOrder(ord).map((i,n)=>`<button class="choice" data-v="${i}" onclick="answer(${i})"><span class="cn">${n+1}</span><span class="ct">${inline(q.choices[i])}</span><span class="tag"></span></button>`).join('');
+    else{
+      const many=plain(inline(q.answer)).length>24||q.body.trim().includes('\n'),at='name="a" class="typein" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="답을 치세요" aria-label="답"';
+      h+=`<form class="typeform" onsubmit="typed(this.elements.a);return false">${many?`<textarea ${at} rows="3"></textarea>`:`<input ${at} enterkeyhint="done">`}<div class="btns"><button class="btn ghost" type="button" onclick="giveUp()">모르겠음</button><button class="btn" type="submit">정답 확인</button></div></form>`;
+    }
     h+='</div>';
   }
   $('.wrap').style.setProperty('--sheet','0px');
@@ -1455,26 +1486,29 @@ function play(){
 }
 function answer(v){
   const c=store.cur;if(c.a)return;
-  const[id,re,alt]=c.q[c.pos],q=ITEMS[id].q;
-  const ok=alt&&q&&q.type==='객관식'?v===makeVariant(q,alt).ansAt:rightOf(q)===v;
+  const[id,re]=c.q[c.pos],ok=rightOf(ITEMS[id].q)===v;
   c.a={v,ok};settle(id,re,ok);save();showSheet();
 }
-function typed(v){
+// 치고 확인하는 문제. 확실히 같으면 바로 맞음, 아니면 내 답과 정답을 나란히 보여 주고 직접 고르게 한다
+function typed(box){
+  const c=store.cur,v=box.value.trim();if(!c||c.a)return;
+  if(!v)return box.focus();
+  const[id,re]=c.q[c.pos];box.blur();
+  if(sameAnswer(ITEMS[id].q,v)){c.a={ok:true,typed:v};settle(id,re,true)}
+  else c.a={self:1,typed:v};
+  save();showSheet();
+}
+function giveUp(){
   const c=store.cur;if(!c||c.a)return;
-  const[id,re]=c.q[c.pos],q=ITEMS[id].q,variant=makeVariant(q,c.q[c.pos][2]);
-  if(!normAns(v))return;
-  c.a={v,ok:sameAns(v,variant.ansText),typed:String(v)};settle(id,re,c.a.ok);save();showSheet();
+  const[id,re]=c.q[c.pos];c.a={ok:false,typed:''};settle(id,re,false);save();showSheet();
 }
 function reveal(){const c=store.cur;if(c.a)return;c.a={self:1};save();showSheet()}
 function settle(id,re,ok){
   const c=store.cur;
   grade(id,ok,re);
   if(!re)ok?c.right++:c.miss.push(id);
-  // 틀린 객관식은 판 끝에 다른 물음으로 한 번 더. 그다음도 틀리면 원래 문제로 한 번만 더.
-  if(!ok&&re<2){
-    const cur=c.q[c.pos],q=ITEMS[id].q;
-    c.q.push([id,re+1,cur[2]?null:altSpec(q)]);
-  }
+  // 틀린 것은 이 판 끝에 다시 나온다. 끝없이 돌지 않게 두 번까지만.
+  if(!ok&&re<2)c.q.push([id,re+1]);
 }
 function selfGrade(ok){const c=store.cur,[id,re]=c.q[c.pos];settle(id,re,ok);step()}
 function step(){
@@ -1485,39 +1519,30 @@ function step(){
   open_('fin',[],true);
 }
 function showSheet(still){
-  const c=store.cur,[id]=c.q[c.pos],{q,c:card,sid}=ITEMS[id],a=c.a,sec=lookup(id);
+  const c=store.cur,[id,,,ord]=c.q[c.pos],{q,c:card,sid}=ITEMS[id],a=c.a,sec=lookup(id),mine=a.typed?`<p class="al mine"><small>내 답</small>${esc(a.typed)}</p>`:'';
   const see=sec===null?'':`<button class="btn ghost see" onclick="open_('look',[${sid},${sec}])">${ic(ICONS.core)}핵심정리</button>`;
   let h='';
   if(a.self){
     if(card&&card.kind==='요점'){document.querySelectorAll('.cov').forEach(x=>x.classList.add('open'))}
     h=card?(card.kind==='용어'?`<div class="back2 md">${/ \/ /.test(card.b)?card.b.split(/\s+\/\s+/).map(x=>`<p>${inline(x)}</p>`).join(''):`<p>${inline(card.b)}</p>`}</div>`:'')
-      :`<div class="shead"><small>정답</small><b>${inline(q.answer)}</b></div><div class="scroll">${explainRest(q)}</div>`;
+      :`${mine}<div class="shead"><small>정답</small><b>${inline(q.answer)}</b></div><div class="scroll">${explainRest(q)}</div>`;
     h+=`<div class="btns">${sec===null?'':`<button class="btn ghost ico" aria-label="핵심정리에서 보기" onclick="open_('look',[${sid},${sec}])">${ic(ICONS.core)}</button>`}
-      <button class="btn ghost" onclick="selfGrade(false)">몰랐음</button><button class="btn" onclick="selfGrade(true)">알았음</button></div>`;
+      <button class="btn ghost" onclick="selfGrade(false)">${a.typed?'틀렸음':'몰랐음'}</button><button class="btn" onclick="selfGrade(true)">${a.typed?'맞았음':'알았음'}</button></div>`;
   }else{
-    const alt=c.q[c.pos][2];
-    if(alt&&q&&q.type==='객관식'){
-      const v=makeVariant(q,alt);
-      document.querySelectorAll('.choice').forEach(b=>mark(b,b.dataset.v===String(v.ansAt),b.dataset.v===String(a.v)));
-      h=`<div class="verdict ${a.ok?'ok':'no'}"><span class="o">${a.ok?OK:NO}</span>${a.ok?'맞았습니다':'틀렸습니다'}</div>
-        <div class="scroll">${a.ok?'':`<p class="al"><small>정답</small>${inline(v.ansText)}</p>${a.typed?`<p class="al"><small>입력</small>${esc(a.typed)}</p>`:''}`}${explainRest(q)}</div>
-        <div class="btns">${see}<button class="btn main" onclick="step()">계속</button></div>`;
-    }else{
     const r=rightOf(q);
     document.querySelectorAll('.choice').forEach(b=>mark(b,b.dataset.v===String(r),b.dataset.v===String(a.v)));
     h=`<div class="verdict ${a.ok?'ok':'no'}"><span class="o">${a.ok?OK:NO}</span>${a.ok?'맞았습니다':'틀렸습니다'}</div>
-      <div class="scroll">${a.ok?'':`<p class="al"><small>정답</small>${inline(q.answer)}</p>`}${explainRest(q)}</div>
+      <div class="scroll">${a.typed==null&&a.ok?'':`${mine}<p class="al"><small>정답</small>${inline(renum(q.answer,ord))}</p>`}${explainRest(q,ord,id)}</div>
       <div class="btns">${see}<button class="btn main" onclick="step()">계속</button></div>`;
-    }
   }
   const el=$('#sheet');el.className=still?'on still':'on'+(a.self?'':a.ok?' ok':' no');if(still&&!a.self)el.className+=a.ok?' ok':' no';
   el.innerHTML=h;fitTables();
-  document.body.classList.toggle('told',!!a.self);
+  document.body.classList.toggle('told',!!a.self||a.typed!=null);
   $('.wrap').style.setProperty('--sheet',el.offsetHeight+'px');
   if(!still)aim(el);
   shown=performance.now();
 }
-const explainRest=q=>{const L=q.explain.split('\n');return md((/정답:/.test(L[0])?L.slice(1):L).join('\n'))};
+const explainRest=(q,ord,id)=>{const L=q.explain.split('\n');return md(renum((/정답:/.test(L[0])?L.slice(1):L).join('\n'),ord,id))};
 let last=null;
 const label=id=>{const{q,c}=ITEMS[id];return q?inline(q.body.split('\n')[0]):c.kind==='용어'?inline(c.f):cov(inline(c.f),true)};
 // 틀린 문제와 같은 절의 짧은 카드만. 없으면 그 과목의 짧은 카드 몇 장.
@@ -1543,7 +1568,7 @@ function fin(){
   const{n,right,miss,card}=last,t=todaySets(),q=today('q'),full=!card&&q.n>0&&!q.left,u=card?'장':'문제';
   head(full?'오늘 몫을 다 했습니다':'한 판 끝',t?`오늘 ${t}판째`:'','');
   const more=!card&&miss.length
-    ?`<button class="btn main" onclick='start(${JSON.stringify(miss)},"alt")'>틀린 문제 다시</button><button class="btn soft" onclick="start(allQ())">문제 한 판 더</button>`
+    ?`<button class="btn main" onclick='start(${JSON.stringify(miss)},true)'>틀린 문제 다시</button><button class="btn soft" onclick="start(allQ())">문제 한 판 더</button>`
     :card
     ?`<button class="btn soft" onclick="start(easyC())">카드 더</button>`
     :`<button class="btn main" onclick="start(allQ())">문제 한 판 더</button>`;
