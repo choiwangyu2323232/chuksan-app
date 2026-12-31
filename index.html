@@ -405,8 +405,9 @@ body.look .next{margin-top:auto;bottom:0;padding-bottom:calc(16px + var(--safe))
 .tie p{margin:0;font-size:16px;line-height:1.55;color:var(--body)}
 .tie .ask{margin:0 0 6px;font-size:var(--f5);color:var(--accent-ink)}
 .tie p+p+p{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
-.tie b{margin-right:8px;color:var(--ink)}
-.tie .hit b{color:var(--accent-ink)}
+.tie b{color:var(--ink)}
+.tie .nm{margin-right:8px}
+.tie .hit .nm{color:var(--accent-ink)}
 @keyframes deal{from{opacity:0;transform:perspective(700px) rotateX(-70deg)}}
 /* 요점 훑기: 카드 뒤에 다음 장이 겹쳐 보인다 */
 .deck{position:relative;flex:1;display:flex;flex-direction:column;margin:12px 0 10px;cursor:pointer;-webkit-user-select:none;user-select:none}
@@ -1803,7 +1804,7 @@ function tieOf(id){
   const rows=tieRows(x.c),name=t=>plain(inline(t)).replace(/\([^)]*\)|^[①-④]/g,'').trim(),ans=name(ITEMS[id].q.answer);
   // 정답이 짝 가운데 하나면 그 말만 녹색으로
   const hit=rows.filter(r=>r[0]&&ans.startsWith(name(r[0]))&&ans.length<name(r[0]).length+2);
-  return `<div class="tie"><p class="ask">${/ \/ /.test(x.c.f)?'헷갈리는 짝':'용어 카드'}</p>${rows.map(r=>`<p${rows.length>1&&hit.length===1&&hit[0]===r?' class="hit"':''}>${r[0]?`<b>${inline(r[0])}</b>`:''}${inline(r[1])}</p>`).join('')}</div>`;
+  return `<div class="tie"><p class="ask">${/ \/ /.test(x.c.f)?'헷갈리는 짝':'용어 카드'}</p>${rows.map(r=>`<p${rows.length>1&&hit.length===1&&hit[0]===r?' class="hit"':''}>${r[0]?`<b class="nm">${inline(r[0])}</b>`:''}${inline(r[1])}</p>`).join('')}</div>`;
 }
 let last=null;
 const label=id=>{const{q,c}=ITEMS[id];return q?inline(q.body.split('\n')[0]):c.kind==='용어'?inline(c.f):cov(inline(c.f),true)};
