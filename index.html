@@ -240,6 +240,11 @@ article{margin-top:8px}
 .item:last-child{border-bottom:0}
 .inum{flex:none;min-width:22px;font-size:var(--f4);font-weight:700;color:var(--accent-ink);line-height:26px;text-align:right}
 .ibody{flex:1;min-width:0}
+/* 치트시트의 항목은 회색 카드 한 장씩, 본문 17px. 문제 풀이 속 번호 줄은 그대로 */
+.cheat .items{display:flex;flex-direction:column;gap:8px}
+.cheat .item{align-items:baseline;gap:10px;padding:12px 14px;border:0;border-radius:var(--r2);background:var(--field);font-size:var(--f3);line-height:1.6}
+.cheat .inum{min-width:20px;line-height:inherit;text-align:left}
+.cheat .item code{background:var(--bg)}
 
 /* 문제 */
 body.reading header{margin-bottom:8px}
@@ -487,6 +492,9 @@ canvas.pixel-canvas{image-rendering:-moz-crisp-edges;image-rendering:-webkit-cri
     border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none;
     padding:28px 12px;background:#fff;
   }
+  /* 책상 바탕과 회색이 거의 같아 카드가 안 보인다. 책상의 다른 상자처럼 희게 */
+  .cheat .item{background:#fff;border:1px solid var(--line)}
+  .cheat .item code{background:var(--field)}
   .tabbar::before{content:"필기 책상";display:block;font-weight:800;font-size:22px;letter-spacing:-.03em;padding:4px 12px 18px}
   .tabbar button{flex-direction:row;justify-content:flex-start;gap:10px;min-height:48px;padding:0 12px;font-size:16px;border-radius:12px}
 }
@@ -2049,13 +2057,15 @@ function sheet(s){
 }
 const cheatHeads=s=>sheet(s).split('\n').filter(l=>/^## /.test(l)).map(l=>clean(l.slice(3)).replace(/:\s*「.*$/,''));
 
+// 빈칸 없이 길게 이은 나열은 「·」와 「→」 뒤에서 줄이 바뀔 수 있게 한다. 그대로 두면 글자가 커질수록 낱말 가운데가 끊긴다
+const seams=h=>h.replace(/<table>.*?<\/table>|<[^>]+>|[^<]+/gs,t=>t[0]==='<'?t:t.replace(/\S{13,}/g,w=>w.replace(/[·→](?=.)/g,'$&<wbr>')));
 function cheat(id){
   view='home';
   const s=DATA.subjects[id-1];
   head(s.name,id+'과목 치트시트','');
   paint(`<button class="back" onclick="open_('subject',[${id}])">${BACK}과목</button>${jump(cheatHeads(s))}
   <p class="legend" style="margin-top:16px">${['★n 교수 강조','⚠️ 뒤집으면 틀림','✕ 아님·출제 제외'].map(x=>`<span>${inline(x)}</span>`).join('')}</p>
-  <article class="cheat">${md(sheet(s)).replace(/<h3>/g,'<h3 data-ch>')}</article>`);
+  <article class="cheat">${seams(md(sheet(s))).replace(/<h3>/g,'<h3 data-ch>')}</article>`);
 }
 open_('home',[],true); runLink();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
